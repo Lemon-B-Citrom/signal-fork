@@ -1,73 +1,92 @@
 import { useTheme } from "@emotion/react"
-import { BorderedCircles, HitArea, Rectangles } from "@ryohey/webgl-react"
-import type { Point, Rect } from "@signal-app/geometry"
+import { type Point, Rect } from "@signal-app/geometry"
 import Color from "color"
 import { partition } from "lodash"
-import { type FC, useCallback } from "react"
+import { type FC, memo, useMemo } from "react"
+import { FastBorderedCircles } from "../../../../components/GLNodes/FastBorderedCircles"
+import { FastRectangles } from "../../../../components/GLNodes/FastRectangles"
 import { colorToVec4 } from "../../../../gl/color"
 import { joinObjects } from "../../../../helpers/array"
+import { useTickScroll } from "../../../../hooks/useTickScroll"
+
+export function hitTestLineGraphPoint<T extends Point>(
+  items: readonly T[],
+  local: Point,
+  circleRadius: number,
+): T | undefined {
+  return items.find(
+    (item) =>
+      local.x >= item.x - circleRadius &&
+      local.x < item.x + circleRadius &&
+      local.y >= item.y - circleRadius &&
+      local.y < item.y + circleRadius,
+  )
+}
 
 export interface LineGraphItemsProps {
-  width: number
-  scrollLeft: number
   items: (Point & { id: number })[]
-  controlPoints: (Rect & { id: number })[]
   selectedEventIds: readonly number[]
+  circleRadius: number
   lineWidth: number
   zIndex: number
-  onMouseDownItem?: (e: MouseEvent, itemId: number) => void
 }
 
-export const LineGraphItems: FC<LineGraphItemsProps> = ({
-  width,
-  scrollLeft,
-  items,
-  selectedEventIds,
-  controlPoints,
-  lineWidth,
-  zIndex,
-  onMouseDownItem,
-}) => {
-  const theme = useTheme()
-  const right = scrollLeft + width
-  const values = items.map((i) => ({ ...i, id: i.id }))
-  const rects = createLineRects(values, lineWidth, right)
-  const [highlightedItems, nonHighlightedItems] = partition(
-    controlPoints,
-    (i) => selectedEventIds.includes(i.id),
-  )
+export const LineGraphItems: FC<LineGraphItemsProps> = memo(
+  ({ items, selectedEventIds, circleRadius, lineWidth, zIndex }) => {
+    const theme = useTheme()
+    const { bufferedTickRange, transform } = useTickScroll()
+    const bufferedRight = useMemo(
+      () => transform.getX(bufferedTickRange[1]),
+      [transform, bufferedTickRange],
+    )
+    const rects = useMemo(
+      () => createLineRects(items, lineWidth, bufferedRight),
+      [items, lineWidth, bufferedRight],
+    )
+    const controlPoints = useMemo(
+      () =>
+        items.map((p) => ({
+          ...Rect.fromPointWithSize(p, circleRadius * 2),
+          id: p.id,
+        })),
+      [items, circleRadius],
+    )
+    const selectedEventIdSet = useMemo(
+      () => new Set(selectedEventIds),
+      [selectedEventIds],
+    )
+    const [highlightedItems, nonHighlightedItems] = useMemo(
+      () => partition(controlPoints, (i) => selectedEventIdSet.has(i.id)),
+      [controlPoints, selectedEventIdSet],
+    )
+    const themeColor = useMemo(
+      () => colorToVec4(Color(theme.themeColor)),
+      [theme.themeColor],
+    )
+    const onSurfaceColor = useMemo(
+      () => colorToVec4(Color(theme.onSurfaceColor)),
+      [theme.onSurfaceColor],
+    )
 
-  return (
-    <>
-      <Rectangles
-        rects={rects}
-        color={colorToVec4(Color(theme.themeColor))}
-        zIndex={zIndex}
-      />
-      <BorderedCircles
-        rects={nonHighlightedItems}
-        zIndex={zIndex + 0.1}
-        strokeColor={colorToVec4(Color(theme.themeColor))}
-        fillColor={colorToVec4(Color(theme.themeColor))}
-      />
-      <BorderedCircles
-        rects={highlightedItems}
-        zIndex={zIndex + 0.2}
-        strokeColor={colorToVec4(Color(theme.themeColor))}
-        fillColor={colorToVec4(Color(theme.onSurfaceColor))}
-      />
-      {controlPoints.map((item) => (
-        <LineGraphItemHitArea
-          key={item.id}
-          bounds={item}
-          itemId={item.id}
-          zIndex={zIndex}
-          onMouseDown={onMouseDownItem}
+    return (
+      <>
+        <FastRectangles rects={rects} color={themeColor} zIndex={zIndex} />
+        <FastBorderedCircles
+          rects={nonHighlightedItems}
+          zIndex={zIndex + 0.1}
+          strokeColor={themeColor}
+          fillColor={themeColor}
         />
-      ))}
-    </>
-  )
-}
+        <FastBorderedCircles
+          rects={highlightedItems}
+          zIndex={zIndex + 0.2}
+          strokeColor={themeColor}
+          fillColor={onSurfaceColor}
+        />
+      </>
+    )
+  },
+)
 
 const createLineRects = (
   values: Point[],
@@ -80,7 +99,7 @@ const createLineRects = (
     return {
       x,
       y: y - lineWidth / 2,
-      width: nextX - x,
+      width: Math.max(0, nextX - x),
       height: lineWidth,
     }
   })
@@ -96,21 +115,4 @@ const createLineRects = (
       height,
     }
   })
-}
-
-const LineGraphItemHitArea: FC<{
-  bounds: Rect
-  itemId: number
-  zIndex: number
-  onMouseDown?: ((e: MouseEvent, itemId: number) => void) | undefined
-}> = ({ bounds, itemId, zIndex, onMouseDown }) => {
-  const handleMouseDown = useCallback(
-    (e: MouseEvent) => {
-      onMouseDown?.(e, itemId)
-    },
-    [itemId, onMouseDown],
-  )
-  return (
-    <HitArea bounds={bounds} zIndex={zIndex} onMouseDown={handleMouseDown} />
-  )
 }

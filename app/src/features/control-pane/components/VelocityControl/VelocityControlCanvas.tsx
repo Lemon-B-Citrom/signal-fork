@@ -1,5 +1,5 @@
 import { useTheme } from "@emotion/react"
-import { GLCanvas, Transform } from "@ryohey/webgl-react"
+import { GLCanvas } from "@ryohey/webgl-react"
 import {
   type CSSProperties,
   type FC,
@@ -8,17 +8,20 @@ import {
   useMemo,
 } from "react"
 import { Beats } from "../../../../components/GLNodes/Beats"
-import { Cursor } from "../../../../components/GLNodes/Cursor"
+import { PlayheadCursor } from "../../../../components/GLNodes/Cursor"
+import { MemoTransform } from "../../../../components/GLNodes/MemoTransform"
 import { matrixFromTranslation } from "../../../../helpers/matrix"
 import { useBeats } from "../../../../hooks/useBeats"
 import { useTickScroll } from "../../../../hooks/useTickScroll"
 import { usePianoRoll } from "../../../piano-roll/hooks/usePianoRoll"
+import { VELOCITY_BAR_WIDTH } from "../../entities/VelocityConstants"
 import { VelocityTransform } from "../../entities/VelocityTransform"
 import { curveEasings } from "../../gestures/useCurveGesture"
 import { useDragVelocityGesture } from "../../gestures/useDragVelocityGesture"
 import { useVelocityCurveGesture } from "../../gestures/useVelocityCurveGesture"
 import { useVelocityPaintGesture } from "../../gestures/useVelocityPaintGesture"
 import { useControlPane } from "../../hooks/useControlPane"
+import { useVelocityEditor } from "../../hooks/useVelocityEditor"
 import { DragPreview } from "../LineGraph/DragPreview"
 import { VelocityItems } from "./VelocityItems"
 
@@ -27,9 +30,10 @@ export const VelocityControlCanvas: FC<{ width: number; height: number }> = ({
   height,
 }) => {
   const beats = useBeats()
-  const { cursorX, scrollLeft } = useTickScroll()
+  const { scrollLeft, getScrollLeft, transform } = useTickScroll()
   const { mouseMode } = usePianoRoll()
   const { controlPencilMode, controlCurveType } = useControlPane()
+  const velocityEditor = useVelocityEditor()
   const theme = useTheme()
   const velocityTransform = useMemo(
     () => new VelocityTransform(height),
@@ -47,16 +51,38 @@ export const VelocityControlCanvas: FC<{ width: number; height: number }> = ({
 
   const onMouseDown: MouseEventHandler = useCallback(
     (e) => {
+      const localX = e.nativeEvent.offsetX + getScrollLeft()
       if (isCurveMode) {
         curveGesture(e.nativeEvent, {
-          x: e.nativeEvent.offsetX + scrollLeft,
+          x: localX,
           y: e.nativeEvent.offsetY,
         })
       } else {
+        const candidates = velocityEditor.getNotesStartingInRange([
+          transform.getTick(localX - VELOCITY_BAR_WIDTH) - 1,
+          transform.getTick(localX) + 1,
+        ])
+        const hit = candidates.find((item) => {
+          const x = transform.getX(item.tick)
+          return localX >= x && localX < x + VELOCITY_BAR_WIDTH
+        })
+        if (hit !== undefined) {
+          e.stopPropagation()
+          dragVelocityGesture(e.nativeEvent, hit.id)
+          return
+        }
         velocityPaintGesture(e)
       }
     },
-    [curveGesture, isCurveMode, scrollLeft, velocityPaintGesture],
+    [
+      curveGesture,
+      dragVelocityGesture,
+      getScrollLeft,
+      isCurveMode,
+      transform,
+      velocityEditor,
+      velocityPaintGesture,
+    ],
   )
 
   const scrollXMatrix = useMemo(
@@ -81,10 +107,6 @@ export const VelocityControlCanvas: FC<{ width: number; height: number }> = ({
     () => <Beats height={height} beats={beats} zIndex={2} />,
     [beats, height],
   )
-  const cursorNode = useMemo(
-    () => <Cursor x={cursorX} height={height} zIndex={4} />,
-    [cursorX, height],
-  )
 
   return (
     <div style={wrapperStyle}>
@@ -95,16 +117,11 @@ export const VelocityControlCanvas: FC<{ width: number; height: number }> = ({
         cursor={isCurveMode ? "crosshair" : "auto"}
         onMouseDown={onMouseDown}
       >
-        <Transform matrix={scrollXMatrix}>
-          <VelocityItems
-            onMouseDown={dragVelocityGesture}
-            velocityTransform={velocityTransform}
-            enableHitAreas={!isCurveMode}
-            zIndex={1}
-          />
+        <MemoTransform matrix={scrollXMatrix}>
+          <VelocityItems velocityTransform={velocityTransform} zIndex={1} />
           {beatsNode}
-          {cursorNode}
-        </Transform>
+          <PlayheadCursor height={height} zIndex={4} />
+        </MemoTransform>
       </GLCanvas>
       {isCurveMode && curveDragState !== null && (
         <DragPreview

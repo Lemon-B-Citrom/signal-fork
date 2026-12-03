@@ -1,10 +1,11 @@
 import { useTheme } from "@emotion/react"
-import { GLCanvas, Transform } from "@ryohey/webgl-react"
+import { GLCanvas } from "@ryohey/webgl-react"
 import { isEventInRange, Range } from "@signal-app/core"
 import type { Point } from "@signal-app/geometry"
 import { type MouseEventHandler, useCallback, useMemo } from "react"
 import { Beats } from "../../../../components/GLNodes/Beats"
-import { Cursor } from "../../../../components/GLNodes/Cursor"
+import { PlayheadCursor } from "../../../../components/GLNodes/Cursor"
+import { MemoTransform } from "../../../../components/GLNodes/MemoTransform"
 import { matrixFromTranslation } from "../../../../helpers/matrix"
 import { useBeats } from "../../../../hooks/useBeats"
 import { useContextMenu } from "../../../../hooks/useContextMenu"
@@ -13,12 +14,15 @@ import { usePianoRoll } from "../../../piano-roll/hooks/usePianoRoll"
 import { ControlCoordTransform } from "../../entities/ControlCoordTransform"
 import { useCreateSelectionGesture } from "../../gestures/useCreateSelectionGesture"
 import { curveEasings, useCurveGesture } from "../../gestures/useCurveGesture"
+import { useDragSelectionGesture } from "../../gestures/useDragSelectionGesture"
 import { usePencilGesture } from "../../gestures/usePencilGesture"
+import { useControlEditor } from "../../hooks/useControlEditor"
 import { useControlPane } from "../../hooks/useControlPane"
 import { useControlValueEvents } from "../../hooks/useControlValueEvents"
 import { ControlSelectionContextMenu } from "../ControlSelectionContextMenu"
 import { ControlLineGraphItems } from "./ControlLineGraphItems"
 import { DragPreview } from "./DragPreview"
+import { hitTestLineGraphPoint } from "./LineGraphItems"
 import { LineGraphSelection } from "./LineGraphSelection"
 
 export interface LineGraphCanvasProps {
@@ -37,17 +41,19 @@ export const LineGraphCanvas = ({
   circleRadius = 4,
 }: LineGraphCanvasProps) => {
   const events = useControlValueEvents()
+  const controlEditor = useControlEditor()
   const { mouseMode } = usePianoRoll()
   const { controlPencilMode, controlCurveType } = useControlPane()
   const beats = useBeats()
   const theme = useTheme()
-  const { cursorX, transform: tickTransform, scrollLeft } = useTickScroll()
+  const { transform: tickTransform, scrollLeft, getScrollLeft } = useTickScroll()
   const effectiveCurveType =
     controlPencilMode === "line" ? "linear" : controlCurveType
   const handlePencilMouseDown = usePencilGesture()
   const { gesture: curveGesture, curveDragState } =
     useCurveGesture(effectiveCurveType)
   const createSelectionGesture = useCreateSelectionGesture()
+  const dragSelectionGesture = useDragSelectionGesture()
   const { onContextMenu, menuProps } = useContextMenu()
 
   const cursor = useMemo(() => {
@@ -65,10 +71,14 @@ export const LineGraphCanvas = ({
     [tickTransform, maxValue, height, lineWidth],
   )
 
-  const items = events.map((e) => ({
-    id: e.id,
-    ...controlTransform.toPosition(e.tick, e.value),
-  }))
+  const items = useMemo(
+    () =>
+      events.map((e) => ({
+        id: e.id,
+        ...controlTransform.toPosition(e.tick, e.value),
+      })),
+    [events, controlTransform],
+  )
 
   const scrollXMatrix = useMemo(
     () => matrixFromTranslation(-Math.floor(scrollLeft), 0),
@@ -77,10 +87,10 @@ export const LineGraphCanvas = ({
 
   const getLocal = useCallback(
     (e: MouseEvent): Point => ({
-      x: e.offsetX + scrollLeft,
+      x: e.offsetX + getScrollLeft(),
       y: e.offsetY,
     }),
-    [scrollLeft],
+    [getScrollLeft],
   )
 
   const pencilMouseDown: MouseEventHandler = useCallback(
@@ -102,14 +112,30 @@ export const LineGraphCanvas = ({
   const selectionMouseDown: MouseEventHandler = useCallback(
     (ev) => {
       const local = getLocal(ev.nativeEvent)
+      const hitItem = hitTestLineGraphPoint(items, local, circleRadius)
+      if (hitItem !== undefined) {
+        ev.stopPropagation()
+        dragSelectionGesture(ev.nativeEvent, hitItem.id, local, controlTransform)
+        return
+      }
 
-      createSelectionGesture(ev.nativeEvent, local, controlTransform, (s) =>
-        events
-          .filter(isEventInRange(Range.create(s.fromTick, s.toTick)))
-          .map((e) => e.id),
-      )
+      createSelectionGesture(ev.nativeEvent, local, controlTransform, (s) => {
+        const range = Range.create(s.fromTick, s.toTick)
+        return controlEditor
+          .getItemsInRangeWithPrevious(range)
+          .filter(isEventInRange(range))
+          .map((e) => e.id)
+      })
     },
-    [controlTransform, events, createSelectionGesture, getLocal],
+    [
+      circleRadius,
+      controlEditor,
+      controlTransform,
+      dragSelectionGesture,
+      createSelectionGesture,
+      getLocal,
+      items,
+    ],
   )
 
   const onMouseDown = useMemo(() => {
@@ -147,19 +173,17 @@ export const LineGraphCanvas = ({
           style={style}
           cursor={cursor}
         >
-          <Transform matrix={scrollXMatrix}>
+          <MemoTransform matrix={scrollXMatrix}>
             <Beats height={height} beats={beats} zIndex={0} />
             <ControlLineGraphItems
-              width={width}
               items={items}
               lineWidth={lineWidth}
               circleRadius={circleRadius}
               zIndex={1}
-              controlTransform={controlTransform}
             />
             <LineGraphSelection zIndex={2} transform={controlTransform} />
-            <Cursor x={cursorX} height={height} zIndex={3} />
-          </Transform>
+            <PlayheadCursor height={height} zIndex={3} />
+          </MemoTransform>
         </GLCanvas>
         {curveDragState !== null &&
           (controlPencilMode === "line" || controlPencilMode === "curve") && (

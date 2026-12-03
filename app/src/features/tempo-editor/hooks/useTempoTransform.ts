@@ -17,13 +17,13 @@ export function useTempoTransform() {
     },
     // convert mouse position to the local coordinate on the canvas
     get getLocal() {
-      const { scrollLeft } = useTempoTickScroll()
+      const { getScrollLeft } = useTempoTickScroll()
       return useCallback(
         (e: { offsetX: number; offsetY: number }): Point => ({
-          x: e.offsetX + scrollLeft,
+          x: e.offsetX + getScrollLeft(),
           y: e.offsetY,
         }),
-        [scrollLeft],
+        [getScrollLeft],
       )
     },
     setCanvasHeight: useSetAtom(canvasHeightAtom),
