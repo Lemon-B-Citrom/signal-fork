@@ -2,7 +2,7 @@ import { atom, type SetStateAction, useAtomValue, useSetAtom } from "jotai"
 import type { Store } from "jotai/vanilla/store"
 import { createScope } from "jotai-scope"
 import { clamp } from "lodash"
-import { createContext, useContext, useEffect } from "react"
+import { createContext, useCallback, useContext, useEffect } from "react"
 import { Layout } from "../../../Constants"
 import { BAR_WIDTH } from "../../../components/inputs/ScrollBar"
 import { TrackTransform } from "../entities/TrackTransform"
@@ -71,6 +71,7 @@ export function useTrackScroll(store = useContext(TrackScrollContext)) {
     get transform() {
       return useAtomValue(transformAtom, { store })
     },
+    getScrollTop: useCallback(() => store.get(scrollTopAtom), [store]),
     setCanvasHeight: useSetAtom(canvasHeightAtom, { store }),
     setScaleY: useSetAtom(setScaleYAtom, { store }),
     setScrollTop: useSetAtom(setScrollTopAtom, { store }),
@@ -103,7 +104,11 @@ const setScrollTopAtom = atom(
       Layout.rulerHeight +
       BAR_WIDTH -
       get(canvasHeightAtom)
-    set(scrollTopAtom, clamp(scrollTop, 0, maxOffset))
+    const next = clamp(scrollTop, 0, maxOffset)
+    if (next === get(scrollTopAtom)) {
+      return
+    }
+    set(scrollTopAtom, next)
   },
 )
 const setScaleYAtom = atom(null, (get, set, scaleY: number) => {

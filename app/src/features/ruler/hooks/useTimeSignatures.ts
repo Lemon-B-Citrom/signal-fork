@@ -23,18 +23,20 @@ export function useTimeSignatures({
   selectedTimeSignatureEventIds: Set<number>
 }) {
   const timeSignatures = useTimeSignatureItems()
-  const { transform, tickRange } = useTickScroll()
+  const { transform, bufferedTickRange } = useTickScroll()
 
   return useMemo(() => {
-    return timeSignatures.filter(isEventInRange(tickRange)).map((e) => {
-      const x = transform.getX(e.tick)
-      return {
-        id: e.id,
-        x,
-        numerator: e.numerator,
-        denominator: e.denominator,
-        isSelected: selectedTimeSignatureEventIds.has(e.id),
-      }
-    })
-  }, [transform, selectedTimeSignatureEventIds, timeSignatures, tickRange])
+    return timeSignatures
+      .filter(isEventInRange(bufferedTickRange))
+      .map((e) => {
+        const x = transform.getX(e.tick)
+        return {
+          id: e.id,
+          x,
+          numerator: e.numerator,
+          denominator: e.denominator,
+          isSelected: selectedTimeSignatureEventIds.has(e.id),
+        }
+      })
+  }, [transform, selectedTimeSignatureEventIds, timeSignatures, bufferedTickRange])
 }

@@ -3,7 +3,7 @@ import styled from "@emotion/styled"
 import useComponentSize from "@rehooks/component-size"
 import type { TrackId } from "@signal-app/core"
 import { clamp } from "lodash"
-import { type FC, useCallback, useEffect, useRef } from "react"
+import { type FC, memo, useCallback, useEffect, useMemo, useRef } from "react"
 import { useSelectTrack } from "../../../actions"
 import { Layout, WHEEL_SCROLL_RATE } from "../../../Constants"
 import {
@@ -76,33 +76,55 @@ const HeaderList = styled.div`
   border-right: 1px solid var(--color-divider);
 `
 
-export const ArrangeView: FC = () => {
+const ArrangeHeaderList: FC<{
+  onOpenTrack: (trackId: TrackId) => void
+  onTrackContextMenu: (e: React.MouseEvent<HTMLDivElement>) => void
+}> = memo(({ onOpenTrack, onTrackContextMenu }) => {
   const { selectedTrackIndex, setSelectedTrackIndex } = useArrangeView()
-  const { transform } = useArrangeNoteTransform()
   const { tracks } = useSong()
+  const { trackHeight, scrollTop } = useTrackScroll()
+
+  const translateStyle = useMemo(
+    () => ({
+      marginTop: Layout.rulerHeight,
+      transform: `translateY(${-scrollTop}px)`,
+    }),
+    [scrollTop],
+  )
+
+  return (
+    <HeaderList>
+      <div style={translateStyle}>
+        {tracks.map((t, i) => (
+          <TrackHeader
+            style={{ height: trackHeight }}
+            key={t.id}
+            data-selected={i === selectedTrackIndex}
+            onClick={() => setSelectedTrackIndex(i)}
+            onDoubleClick={() => onOpenTrack(t.id)}
+            onContextMenu={(e) => {
+              setSelectedTrackIndex(i)
+              onTrackContextMenu(e)
+            }}
+          >
+            <TrackName trackId={t.id} />
+          </TrackHeader>
+        ))}
+      </div>
+      <LeftBottomSpace style={{ height: BAR_WIDTH }} />
+    </HeaderList>
+  )
+})
+
+const ArrangeHorizontalScrollBar: FC = () => {
   const {
-    trackHeight,
-    contentHeight,
-    scaleY,
-    scrollTop,
-    setCanvasHeight,
-    setScrollTop,
-    setScaleY,
-  } = useTrackScroll()
-  const {
-    setCanvasWidth,
+    scrollLeft,
+    contentWidth,
     setScrollLeftInPixels,
+    setAutoScroll,
     setScaleX,
     scaleAroundPointX,
   } = useTickScroll()
-
-  const { contentWidth, scrollLeft, setAutoScroll } = useTickScroll()
-  const { setPath } = useRouter()
-  const selectTrack = useSelectTrack()
-  const rulerSelectionGesture = useRulerSelectionGesture()
-
-  const ref = useRef(null)
-  const size = useComponentSize(ref)
 
   const setScrollLeft = useCallback(
     (v: number) => {
@@ -111,19 +133,6 @@ export const ArrangeView: FC = () => {
     },
     [setScrollLeftInPixels, setAutoScroll],
   )
-
-  const containerWidth = size.width
-
-  const theme = useTheme()
-
-  useEffect(() => {
-    setCanvasWidth(containerWidth)
-  }, [containerWidth, setCanvasWidth])
-
-  useEffect(() => {
-    setCanvasHeight(size.height)
-  }, [size.height, setCanvasHeight])
-
   const onClickScaleUpHorizontal = useCallback(
     () => scaleAroundPointX(0.2, 0),
     [scaleAroundPointX],
@@ -137,6 +146,30 @@ export const ArrangeView: FC = () => {
     [setScaleX],
   )
 
+  return (
+    <div
+      style={{
+        width: `calc(100% - ${BAR_WIDTH}px)`,
+        position: "absolute",
+        bottom: 0,
+      }}
+    >
+      <HorizontalScaleScrollBar
+        scrollOffset={scrollLeft}
+        contentLength={contentWidth}
+        onScroll={setScrollLeft}
+        onClickScaleUp={onClickScaleUpHorizontal}
+        onClickScaleDown={onClickScaleDownHorizontal}
+        onClickScaleReset={onClickScaleResetHorizontal}
+      />
+    </div>
+  )
+}
+
+const ArrangeVerticalScrollBar: FC = () => {
+  const { contentHeight, scaleY, scrollTop, setScrollTop, setScaleY } =
+    useTrackScroll()
+
   const onClickScaleUpVertical = useCallback(
     () => setScaleY(scaleY * (1 + 0.2)),
     [setScaleY, scaleY],
@@ -146,6 +179,52 @@ export const ArrangeView: FC = () => {
     [setScaleY, scaleY],
   )
   const onClickScaleResetVertical = useCallback(() => setScaleY(1), [setScaleY])
+
+  return (
+    <div
+      style={{
+        height: `calc(100% - ${BAR_WIDTH}px)`,
+        position: "absolute",
+        top: 0,
+        right: 0,
+      }}
+    >
+      <VerticalScaleScrollBar
+        scrollOffset={scrollTop}
+        contentLength={contentHeight - BAR_WIDTH}
+        onScroll={setScrollTop}
+        onClickScaleUp={onClickScaleUpVertical}
+        onClickScaleDown={onClickScaleDownVertical}
+        onClickScaleReset={onClickScaleResetVertical}
+      />
+    </div>
+  )
+}
+
+export const ArrangeView: FC = () => {
+  const { transform } = useArrangeNoteTransform()
+  const { scaleY, setCanvasHeight, setScrollTop, setScaleY } = useTrackScroll()
+  const { setCanvasWidth, setScrollLeftInPixels, scaleAroundPointX } =
+    useTickScroll()
+
+  const { setPath } = useRouter()
+  const selectTrack = useSelectTrack()
+  const rulerSelectionGesture = useRulerSelectionGesture()
+
+  const ref = useRef(null)
+  const size = useComponentSize(ref)
+
+  const containerWidth = size.width
+
+  const theme = useTheme()
+
+  useEffect(() => {
+    setCanvasWidth(containerWidth)
+  }, [containerWidth, setCanvasWidth])
+
+  useEffect(() => {
+    setCanvasHeight(size.height)
+  }, [size.height, setCanvasHeight])
 
   const { onContextMenu, menuProps } = useContextMenu()
   const { onContextMenu: onTrackContextMenu, menuProps: trackMenuProps } =
@@ -170,44 +249,47 @@ export const ArrangeView: FC = () => {
           ? 1
           : 20 * transform.pixelsPerKey * WHEEL_SCROLL_RATE
         const deltaY = e.deltaY * scaleFactor
-        scrollBy(-e.deltaX, -deltaY)
+        if (e.deltaX !== 0) {
+          setScrollLeftInPixels((prev) => prev + e.deltaX)
+        }
+        if (deltaY !== 0) {
+          setScrollTop((prev) => prev + deltaY)
+        }
       }
     },
-    [setScaleY, scaleY, scaleAroundPointX, transform.pixelsPerKey],
+    [
+      setScaleY,
+      scaleY,
+      scaleAroundPointX,
+      transform.pixelsPerKey,
+      setScrollLeftInPixels,
+      setScrollTop,
+    ],
   )
 
-  const openTrack = (trackId: TrackId) => {
-    setPath("/track")
-    selectTrack(trackId)
-  }
+  const openTrack = useCallback(
+    (trackId: TrackId) => {
+      setPath("/track")
+      selectTrack(trackId)
+    },
+    [setPath, selectTrack],
+  )
+
+  const rulerStyle = useMemo(
+    () => ({
+      background: theme.backgroundColor,
+      borderBottom: `1px solid ${theme.dividerColor}`,
+      boxSizing: "border-box" as const,
+    }),
+    [theme.backgroundColor, theme.dividerColor],
+  )
 
   return (
     <Wrapper>
-      <HeaderList>
-        <div
-          style={{
-            marginTop: Layout.rulerHeight,
-            transform: `translateY(${-scrollTop}px)`,
-          }}
-        >
-          {tracks.map((t, i) => (
-            <TrackHeader
-              style={{ height: trackHeight }}
-              key={t.id}
-              data-selected={i === selectedTrackIndex}
-              onClick={() => setSelectedTrackIndex(i)}
-              onDoubleClick={() => openTrack(t.id)}
-              onContextMenu={(e) => {
-                setSelectedTrackIndex(i)
-                onTrackContextMenu(e)
-              }}
-            >
-              <TrackName trackId={t.id} />
-            </TrackHeader>
-          ))}
-        </div>
-        <LeftBottomSpace style={{ height: BAR_WIDTH }} />
-      </HeaderList>
+      <ArrangeHeaderList
+        onOpenTrack={openTrack}
+        onTrackContextMenu={onTrackContextMenu}
+      />
       <LeftTopSpace />
       <div
         style={{
@@ -230,53 +312,15 @@ export const ArrangeView: FC = () => {
             background: theme.darkBackgroundColor,
           }}
         >
-          <Ruler
-            {...rulerSelectionGesture}
-            style={{
-              background: theme.backgroundColor,
-              borderBottom: `1px solid ${theme.dividerColor}`,
-              boxSizing: "border-box",
-            }}
-          />
+          <Ruler {...rulerSelectionGesture} style={rulerStyle} />
           <ArrangeViewCanvas
             width={containerWidth}
             onContextMenu={onContextMenu}
           />
         </div>
-        <div
-          style={{
-            width: `calc(100% - ${BAR_WIDTH}px)`,
-            position: "absolute",
-            bottom: 0,
-          }}
-        >
-          <HorizontalScaleScrollBar
-            scrollOffset={scrollLeft}
-            contentLength={contentWidth}
-            onScroll={setScrollLeft}
-            onClickScaleUp={onClickScaleUpHorizontal}
-            onClickScaleDown={onClickScaleDownHorizontal}
-            onClickScaleReset={onClickScaleResetHorizontal}
-          />
-        </div>
+        <ArrangeHorizontalScrollBar />
       </div>
-      <div
-        style={{
-          height: `calc(100% - ${BAR_WIDTH}px)`,
-          position: "absolute",
-          top: 0,
-          right: 0,
-        }}
-      >
-        <VerticalScaleScrollBar
-          scrollOffset={scrollTop}
-          contentLength={contentHeight - BAR_WIDTH}
-          onScroll={setScrollTop}
-          onClickScaleUp={onClickScaleUpVertical}
-          onClickScaleDown={onClickScaleDownVertical}
-          onClickScaleReset={onClickScaleResetVertical}
-        />
-      </div>
+      <ArrangeVerticalScrollBar />
       <div
         style={{
           width: BAR_WIDTH,

@@ -35,10 +35,7 @@ const Beta = styled.div`
   height: calc(100% - 17px);
 `
 
-const PianoRollWrapper: FC = () => {
-  const { transform, scrollBy } = useNoteCoordTransform()
-  const { selectedTrackId, setActivePane } = usePianoRoll()
-  const { isRhythmTrack } = useTrack(selectedTrackId)
+const PianoRollVerticalScrollBar: FC = () => {
   const {
     contentHeight,
     scrollTop,
@@ -46,6 +43,30 @@ const PianoRollWrapper: FC = () => {
     setScrollTopInPixels,
     setScaleY,
   } = useKeyScroll()
+
+  const onClickScaleUpVertical = useCallback(
+    () => scaleAroundPointY(0.2, 0),
+    [scaleAroundPointY],
+  )
+  const onClickScaleDownVertical = useCallback(
+    () => scaleAroundPointY(-0.2, 0),
+    [scaleAroundPointY],
+  )
+  const onClickScaleResetVertical = useCallback(() => setScaleY(1), [setScaleY])
+
+  return (
+    <VerticalScaleScrollBar
+      scrollOffset={scrollTop}
+      contentLength={contentHeight}
+      onScroll={setScrollTopInPixels}
+      onClickScaleUp={onClickScaleUpVertical}
+      onClickScaleDown={onClickScaleDownVertical}
+      onClickScaleReset={onClickScaleResetVertical}
+    />
+  )
+}
+
+const PianoRollHorizontalScrollBar: FC = () => {
   const {
     scrollLeft,
     contentWidth,
@@ -54,17 +75,14 @@ const PianoRollWrapper: FC = () => {
     setScrollLeftInPixels,
     setScaleX,
   } = useTickScroll()
-  const keyboardShortcutProps = usePianoNotesKeyboardShortcut()
 
-  const ref = useRef(null)
-  const size = useComponentSize(ref)
-
-  const alphaRef = useRef(null)
-  const { height: alphaHeight = 0 } = useComponentSize(alphaRef)
-  const keyWidth = isRhythmTrack
-    ? Layout.keyWidth + Layout.drumKeysWidth
-    : Layout.keyWidth
-
+  const onScroll = useCallback(
+    (v: number) => {
+      setScrollLeftInPixels(v)
+      setAutoScroll(false)
+    },
+    [setScrollLeftInPixels, setAutoScroll],
+  )
   const onClickScaleUpHorizontal = useCallback(
     () => scaleAroundPointX(0.2, 0),
     [scaleAroundPointX],
@@ -78,15 +96,34 @@ const PianoRollWrapper: FC = () => {
     [setScaleX],
   )
 
-  const onClickScaleUpVertical = useCallback(
-    () => scaleAroundPointY(0.2, 0),
-    [scaleAroundPointY],
+  return (
+    <HorizontalScaleScrollBar
+      scrollOffset={scrollLeft}
+      contentLength={contentWidth}
+      onScroll={onScroll}
+      onClickScaleUp={onClickScaleUpHorizontal}
+      onClickScaleDown={onClickScaleDownHorizontal}
+      onClickScaleReset={onClickScaleResetHorizontal}
+    />
   )
-  const onClickScaleDownVertical = useCallback(
-    () => scaleAroundPointY(-0.2, 0),
-    [scaleAroundPointY],
-  )
-  const onClickScaleResetVertical = useCallback(() => setScaleY(1), [setScaleY])
+}
+
+const PianoRollWrapper: FC = () => {
+  const { transform, scrollBy } = useNoteCoordTransform()
+  const { selectedTrackId, setActivePane } = usePianoRoll()
+  const { isRhythmTrack } = useTrack(selectedTrackId)
+  const { scaleAroundPointY, setScrollTopInPixels } = useKeyScroll()
+  const { scaleAroundPointX } = useTickScroll()
+  const keyboardShortcutProps = usePianoNotesKeyboardShortcut()
+
+  const ref = useRef(null)
+  const size = useComponentSize(ref)
+
+  const alphaRef = useRef(null)
+  const { height: alphaHeight = 0 } = useComponentSize(alphaRef)
+  const keyWidth = isRhythmTrack
+    ? Layout.keyWidth + Layout.drumKeysWidth
+    : Layout.keyWidth
 
   const onWheel = useCallback(
     (e: React.WheelEvent) => {
@@ -115,8 +152,8 @@ const PianoRollWrapper: FC = () => {
   )
 
   const onChangeSplitPane = useCallback(() => {
-    setScrollTopInPixels(scrollTop)
-  }, [setScrollTopInPixels, scrollTop])
+    setScrollTopInPixels((prev) => prev)
+  }, [setScrollTopInPixels])
 
   const onFocusNotes = useCallback(
     () => setActivePane("notes"),
@@ -153,33 +190,13 @@ const PianoRollWrapper: FC = () => {
             height={alphaHeight}
             keyWidth={keyWidth}
           />
-          <VerticalScaleScrollBar
-            scrollOffset={scrollTop}
-            contentLength={contentHeight}
-            onScroll={setScrollTopInPixels}
-            onClickScaleUp={onClickScaleUpVertical}
-            onClickScaleDown={onClickScaleDownVertical}
-            onClickScaleReset={onClickScaleResetVertical}
-          />
+          <PianoRollVerticalScrollBar />
         </Alpha>
         <Beta>
           <ControlPane axisWidth={keyWidth} />
         </Beta>
       </StyledSplitPane>
-      <HorizontalScaleScrollBar
-        scrollOffset={scrollLeft}
-        contentLength={contentWidth}
-        onScroll={useCallback(
-          (v: number) => {
-            setScrollLeftInPixels(v)
-            setAutoScroll(false)
-          },
-          [setScrollLeftInPixels, setAutoScroll],
-        )}
-        onClickScaleUp={onClickScaleUpHorizontal}
-        onClickScaleDown={onClickScaleDownHorizontal}
-        onClickScaleReset={onClickScaleResetHorizontal}
-      />
+      <PianoRollHorizontalScrollBar />
     </Parent>
   )
 }

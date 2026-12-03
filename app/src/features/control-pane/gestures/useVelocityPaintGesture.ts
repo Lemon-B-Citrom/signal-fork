@@ -14,7 +14,7 @@ import { useVelocityEditor } from "../hooks/useVelocityEditor"
 export const useVelocityPaintGesture = (
   velocityTransform: VelocityTransform,
 ): MouseDownHandler<[], React.MouseEvent> => {
-  const { transform, scrollLeft } = useTickScroll()
+  const { transform, getScrollLeft } = useTickScroll()
   const { getSelectedNoteIds, setNewNoteVelocity } = usePianoRoll()
   const velocityEditor = useVelocityEditor()
   const { pushHistory } = useHistory()
@@ -25,7 +25,7 @@ export const useVelocityPaintGesture = (
       const selectedNoteIds = getSelectedNoteIds()
       const selectedNoteIdSet = new Set(selectedNoteIds)
       const startPoint = {
-        x: e.offsetX + scrollLeft,
+        x: e.offsetX + getScrollLeft(),
         y: e.offsetY,
       }
       const startY = e.clientY - e.offsetY
@@ -93,7 +93,7 @@ export const useVelocityPaintGesture = (
       })
     },
     [
-      scrollLeft,
+      getScrollLeft,
       velocityEditor,
       getSelectedNoteIds,
       setNewNoteVelocity,

@@ -28,6 +28,7 @@ const Container = styled.div`
   max-width: 7rem;
   overflow: hidden;
   cursor: grab;
+  pointer-events: auto;
 
   &:hover {
     opacity: 1;

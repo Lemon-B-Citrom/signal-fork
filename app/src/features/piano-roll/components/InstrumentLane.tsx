@@ -1,6 +1,6 @@
 import styled from "@emotion/styled"
 import { Positioned } from "@signal-app/ui"
-import { type FC, useMemo } from "react"
+import { type FC, memo, useMemo } from "react"
 import { useTickScroll } from "../../../hooks/useTickScroll"
 import { useProgramChangeEvents } from "../hooks/useEventView"
 import { InstrumentMark } from "./InstrumentMark"
@@ -13,9 +13,12 @@ const Container = styled.div`
   position: absolute;
   top: 0.25rem;
   left: 0;
+  height: 2.5rem;
+  overflow: hidden;
+  pointer-events: none;
 `
 
-export const InstrumentLane: FC<InstrumentLaneProps> = ({ width }) => {
+export const InstrumentLane: FC<InstrumentLaneProps> = memo(({ width }) => {
   const { scrollLeft, transform } = useTickScroll()
   const programChangeEvents = useProgramChangeEvents()
 
@@ -26,13 +29,20 @@ export const InstrumentLane: FC<InstrumentLaneProps> = ({ width }) => {
     [width],
   )
 
+  const translateStyle = useMemo(
+    () => ({
+      transform: `translateX(${-scrollLeft}px)`,
+    }),
+    [scrollLeft],
+  )
+
   return (
     <Container style={style}>
-      <Positioned left={-scrollLeft}>
+      <Positioned style={translateStyle}>
         {programChangeEvents.map((e) => (
           <InstrumentMark key={e.id} event={e} transform={transform} />
         ))}
       </Positioned>
     </Container>
   )
-}
+})

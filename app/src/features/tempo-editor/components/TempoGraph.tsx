@@ -37,18 +37,13 @@ const StyledGraphCanvas = styled(TempoGraphCanvas)`
   background-color: var(--color-editor-background);
 `
 
-export const TempoGraph: FC = () => {
-  const { transform, setCanvasHeight } = useTempoTransform()
+const TempoHorizontalScrollBar: FC = () => {
   const {
     contentWidth,
     scrollLeft: _scrollLeft,
-    setCanvasWidth,
     setScrollLeftInPixels,
     setAutoScroll,
   } = useTickScroll()
-
-  const ref = useRef(null)
-  const size = useComponentSize(ref)
 
   const setScrollLeft = useCallback(
     (x: number) => {
@@ -59,6 +54,22 @@ export const TempoGraph: FC = () => {
   )
 
   const scrollLeft = Math.floor(_scrollLeft)
+
+  return (
+    <HorizontalScrollBar
+      scrollOffset={scrollLeft}
+      contentLength={contentWidth}
+      onScroll={setScrollLeft}
+    />
+  )
+}
+
+export const TempoGraph: FC = () => {
+  const { transform, setCanvasHeight } = useTempoTransform()
+  const { setCanvasWidth } = useTickScroll()
+
+  const ref = useRef(null)
+  const size = useComponentSize(ref)
 
   const containerWidth = size.width
   const containerHeight = size.height
@@ -79,11 +90,7 @@ export const TempoGraph: FC = () => {
         offset={Layout.rulerHeight}
         transform={transform}
       />
-      <HorizontalScrollBar
-        scrollOffset={scrollLeft}
-        contentLength={contentWidth}
-        onScroll={setScrollLeft}
-      />
+      <TempoHorizontalScrollBar />
     </Wrapper>
   )
 }

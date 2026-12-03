@@ -1,5 +1,6 @@
-import { useMemo } from "react"
+import { useCallback, useMemo } from "react"
 import { useDerivedValue } from "../../../hooks/useDerivedValue"
+import { useTickScroll } from "../../../hooks/useTickScroll"
 import { useArrangeEditor } from "./useArrangeEditor"
 import { useArrangeNoteTransform } from "./useArrangeNoteTransform"
 import { useArrangeTransform } from "./useArrangeTransform"
@@ -9,11 +10,15 @@ const NOTE_RECT_HEIGHT = 1
 export function useArrangeNotes() {
   const { trackTransform } = useArrangeTransform()
   const { transform } = useArrangeNoteTransform()
+  const { bufferedTickRange } = useTickScroll()
   const arrangeEditor = useArrangeEditor()
 
   const notes = useDerivedValue(
     arrangeEditor.observeItems,
-    arrangeEditor.listNotes,
+    useCallback(
+      () => arrangeEditor.listNotesInRange(bufferedTickRange),
+      [arrangeEditor, bufferedTickRange],
+    ),
   )
 
   return useMemo(

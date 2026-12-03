@@ -1,5 +1,12 @@
-import { atom, type SetStateAction, useAtomValue, useSetAtom } from "jotai"
+import {
+  atom,
+  type SetStateAction,
+  useAtomValue,
+  useSetAtom,
+  useStore,
+} from "jotai"
 import { clamp } from "lodash"
+import { useCallback } from "react"
 import { Layout } from "../../../Constants"
 import { KeyTransform } from "../entities/KeyTransform"
 
@@ -7,6 +14,7 @@ const SCALE_Y_MIN = 0.5
 const SCALE_Y_MAX = 4
 
 export function useKeyScroll() {
+  const store = useStore()
   return {
     get contentHeight(): number {
       return useAtomValue(contentHeightAtom)
@@ -26,6 +34,7 @@ export function useKeyScroll() {
     get transform() {
       return useAtomValue(transformAtom)
     },
+    getScrollTop: useCallback(() => store.get(scrollTopInPixelsAtom), [store]),
     setScrollTopInPixels: useSetAtom(scrollTopInPixelsAtom),
     setScrollTopInKeys: useSetAtom(scrollTopKeysAtom),
     setCanvasHeight: useSetAtom(canvasHeightAtom),
@@ -52,6 +61,9 @@ const scrollTopInPixelsAtom = atom(
     const canvasHeight = get(canvasHeightAtom)
     const maxY = transform.getMaxY() - canvasHeight
     const scrollTop = clamp(y, 0, maxY)
+    if (Math.round(scrollTop) === get(scrollTopInPixelsAtom)) {
+      return
+    }
     set(scrollTopKeysAtom, transform.getNoteNumberFractional(scrollTop))
   },
 )
