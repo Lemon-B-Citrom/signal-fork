@@ -3,10 +3,11 @@ import { GLFallback, GLNode, HitArea, useTransform } from "@ryohey/webgl-react"
 import type { Rect } from "@signal-app/geometry"
 import type { VelocityItem } from "@signal-app/velocity-editor"
 import Color from "color"
-import { type FC, useCallback, useMemo } from "react"
+import { memo, useCallback, useMemo } from "react"
 import { colorToVec4, enhanceContrast } from "../../../../gl/color"
 import { useTickScroll } from "../../../../hooks/useTickScroll"
 import { usePianoRoll } from "../../../piano-roll/hooks/usePianoRoll"
+import { VELOCITY_BAR_WIDTH } from "../../entities/VelocityConstants"
 import type { VelocityTransform } from "../../entities/VelocityTransform"
 import { useVelocityItems } from "../../hooks/useVelocityItems"
 import { LegacyVelocityItems } from "./LegacyVelocityItems"
@@ -15,19 +16,23 @@ import { type IVelocityData, VelocityShader } from "./VelocityShader"
 export interface VelocityItemsProps {
   velocityTransform: VelocityTransform
   onMouseDown: (e: MouseEvent, noteId: number) => void
+  enableHitAreas?: boolean
   zIndex?: number
 }
 
-const itemWidth = 5
-
-export const VelocityItems: FC<VelocityItemsProps> = ({
+export const VelocityItems = memo(function VelocityItems({
   velocityTransform,
   onMouseDown,
+  enableHitAreas = true,
   ...props
-}) => {
+}: VelocityItemsProps) {
   const velocityItems = useVelocityItems()
   const { transform } = useTickScroll()
   const { selectedNoteIds } = usePianoRoll()
+  const selectedNoteIdSet = useMemo(
+    () => new Set(selectedNoteIds),
+    [selectedNoteIds],
+  )
 
   const transformEvent = useCallback(
     (item: VelocityItem) => {
@@ -36,12 +41,12 @@ export const VelocityItems: FC<VelocityItemsProps> = ({
         id: item.id,
         x,
         y: velocityTransform.getY(item.velocity),
-        width: itemWidth,
+        width: VELOCITY_BAR_WIDTH,
         height: velocityTransform.getHeight(item.velocity),
-        isSelected: selectedNoteIds.includes(item.id),
+        isSelected: selectedNoteIdSet.has(item.id),
       }
     },
-    [selectedNoteIds, transform, velocityTransform],
+    [selectedNoteIdSet, transform, velocityTransform],
   )
 
   const items = useMemo(
@@ -57,23 +62,27 @@ export const VelocityItems: FC<VelocityItemsProps> = ({
         rects={items}
         {...props}
       />
-      {items.map((rect) => (
-        <VelocityHitArea
-          key={rect.id}
-          rect={rect}
-          height={velocityTransform.maxHeight}
-          zIndex={props.zIndex || 0}
-          onMouseDown={onMouseDown}
-        />
-      ))}
+      {enableHitAreas &&
+        items.map((rect) => (
+          <VelocityHitArea
+            key={rect.id}
+            rect={rect}
+            height={velocityTransform.maxHeight}
+            zIndex={props.zIndex || 0}
+            onMouseDown={onMouseDown}
+          />
+        ))}
     </>
   )
-}
+})
 
-const _VelocityItems: FC<{
+const _VelocityItems = ({
+  rects,
+  zIndex = 0,
+}: {
   rects: (Rect & IVelocityData)[]
   zIndex?: number
-}> = ({ rects, zIndex = 0 }) => {
+}) => {
   const projectionMatrix = useTransform()
   const theme = useTheme()
   const baseColor = Color(theme.themeColor)

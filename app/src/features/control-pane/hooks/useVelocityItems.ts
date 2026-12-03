@@ -10,7 +10,7 @@ export function useVelocityItems() {
   return useDerivedValue(
     velocityEditor.observeItems,
     useCallback(
-      () => velocityEditor.getNotesInRange(tickRange),
+      () => velocityEditor.getNotesStartingInRange(tickRange),
       [velocityEditor, tickRange],
     ),
   )

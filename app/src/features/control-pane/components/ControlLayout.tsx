@@ -122,6 +122,16 @@ const TabBarScrollArea = styled.div`
   overflow: hidden;
 `
 
+const ToolbarLeading = styled.div`
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: stretch;
+  z-index: 1;
+`
+
 const TAB_HEIGHT = 32
 const BORDER_WIDTH = 1
 
@@ -137,12 +147,14 @@ export type ControlLayoutProps = Omit<
 > & {
   axisWidth: number
   content: (props: ControlContentProps) => React.ReactNode
+  toolbarLeading?: React.ReactNode
   toolbarTrailing?: React.ReactNode
 }
 
 export const ControlLayout: FC<ControlLayoutProps> = ({
   content,
   axisWidth,
+  toolbarLeading,
   toolbarTrailing,
   ...props
 }) => {
@@ -163,6 +175,11 @@ export const ControlLayout: FC<ControlLayoutProps> = ({
   return (
     <Parent ref={ref} {...props} tabIndex={0} onFocus={onFocus} onBlur={onBlur}>
       <TabBarWrapper style={{ paddingLeft: axisWidth }}>
+        {toolbarLeading && (
+          <ToolbarLeading style={{ width: axisWidth }}>
+            {toolbarLeading}
+          </ToolbarLeading>
+        )}
         <TabBarScrollArea>
           <TabBar onSelect={setControlMode} selectedMode={mode} />
         </TabBarScrollArea>

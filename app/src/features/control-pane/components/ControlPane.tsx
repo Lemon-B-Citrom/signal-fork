@@ -10,6 +10,7 @@ import { ControlLayout } from "./ControlLayout"
 import { ControlEventValueDialog } from "./dialogs/ControlEventValueDialog"
 import { ValueEventGraph } from "./Graph/ValueEventGraph"
 import { PencilModeSelector } from "./PencilModeSelector"
+import { DefaultVelocityInput } from "./VelocityControl/DefaultVelocityInput"
 import PianoVelocityControl from "./VelocityControl/VelocityControl"
 
 export interface ControlPaneProps {
@@ -17,10 +18,14 @@ export interface ControlPaneProps {
 }
 
 const VelocityGraph: FC<ControlPaneProps> = ({ axisWidth }) => {
+  const { mouseMode } = usePianoRoll()
+
   return (
     <VelocityEditorProvider>
       <ControlLayout
         axisWidth={axisWidth}
+        toolbarLeading={<DefaultVelocityInput />}
+        toolbarTrailing={mouseMode === "pencil" && <PencilModeSelector />}
         content={(props) => <PianoVelocityControl {...props} />}
       />
     </VelocityEditorProvider>
