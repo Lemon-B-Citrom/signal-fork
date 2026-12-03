@@ -24,7 +24,7 @@ export const useArrangeCopySelection = () => {
 }
 
 export const useArrangePasteSelection = () => {
-  const { position } = usePlayer()
+  const { getPosition } = usePlayer()
   const { pushHistory } = useHistory()
   const { selectedTrackIndex } = useArrangeView()
   const arrangeEditor = useArrangeEditor()
@@ -38,9 +38,9 @@ export const useArrangePasteSelection = () => {
         return
       }
       pushHistory()
-      arrangeEditor.pasteEventsAt(data, position, selectedTrackIndex)
+      arrangeEditor.pasteEventsAt(data, getPosition(), selectedTrackIndex)
     },
-    [arrangeEditor, position, pushHistory, selectedTrackIndex],
+    [arrangeEditor, getPosition, pushHistory, selectedTrackIndex],
   )
 }
 

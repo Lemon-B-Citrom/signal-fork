@@ -3,11 +3,12 @@ import { useHydrateAtoms } from "jotai/utils"
 import type { Store } from "jotai/vanilla/store"
 import { createScope, ScopeProvider } from "jotai-scope"
 import { clamp } from "lodash"
-import { type SetStateAction, useEffect, useMemo } from "react"
+import { type SetStateAction, useCallback, useEffect, useMemo } from "react"
 import { Layout } from "../Constants"
 import { TickTransform } from "../entities/transform/TickTransform"
 import { usePlayer } from "./usePlayer"
 import { useSong } from "./useSong"
+import { useStores } from "./useStores"
 
 interface TickScrollConfig {
   readonly minScaleX: number
@@ -39,8 +40,9 @@ export function TickScrollProvider({
   scope: TickScrollScopedStore
   children: React.ReactNode
 } & TickScrollConfig) {
+  const { player } = useStores()
   const { endOfSong } = useSong()
-  const { isPlaying, position } = usePlayer()
+  const { isPlaying } = usePlayer()
   const triggerAutoScroll = useSetAtom(triggerAutoScrollAtom, { store: scope })
   const setEndTick = useSetAtom(endTickAtom, { store: scope })
 
@@ -58,10 +60,14 @@ export function TickScrollProvider({
   }, [setEndTick, endOfSong])
 
   useEffect(() => {
-    if (isPlaying) {
-      triggerAutoScroll(position)
+    if (!isPlaying) {
+      return
     }
-  }, [triggerAutoScroll, isPlaying, position])
+    triggerAutoScroll(player.position)
+    return player.onPositionChanged.subscribe(() => {
+      triggerAutoScroll(player.position)
+    })
+  }, [player, triggerAutoScroll, isPlaying])
 
   return <ScopeProvider scope={scope}>{children}</ScopeProvider>
 }
@@ -97,6 +103,16 @@ export function useTickScroll(store = useStore()) {
     get tickRange() {
       return useAtomValue(tickRangeAtom, { store })
     },
+    get bufferedTickRange() {
+      return useAtomValue(bufferedTickRangeAtom, { store })
+    },
+    getScrollLeftTicks: useCallback(
+      () => store.get(scrollLeftTicksAtom),
+      [store],
+    ),
+    getScrollLeft: useCallback(() => store.get(scrollLeftAtom), [store]),
+    getCanvasWidth: useCallback(() => store.get(canvasWidthAtom), [store]),
+    getTransform: useCallback(() => store.get(transformAtom), [store]),
     getTick: useSetAtom(getTickAtom, { store }),
     setCanvasWidth: useSetAtom(canvasWidthAtom, { store }),
     setScrollLeftInPixels: useSetAtom(setScrollLeftInPixelsAtom, { store }),
@@ -118,7 +134,7 @@ const minScaleXAtom = atom(0.15)
 const maxScaleXAtom = atom(15)
 
 // derived atoms
-const transformAtom = atom(
+export const transformAtom = atom(
   (get) => new TickTransform(Layout.pixelsPerTick * get(scaleXAtom)),
 )
 const scrollLeftAtom = atom((get) =>
@@ -142,6 +158,24 @@ export const tickRangeAtom = atom((get) => {
   const endTick = transform.getTick(scrollLeft + canvasWidth)
   return [startTick, endTick] as const
 })
+const scrollBucketStepAtom = atom((get) =>
+  Math.max(256, Math.floor(get(canvasWidthAtom) * 0.5)),
+)
+const scrollBucketAtom = atom((get) =>
+  Math.floor(get(scrollLeftAtom) / get(scrollBucketStepAtom)),
+)
+export const bufferedTickRangeAtom = atom((get) => {
+  const canvasWidth = get(canvasWidthAtom)
+  if (canvasWidth <= 0) {
+    return [0, 0] as const
+  }
+  const transform = get(transformAtom)
+  const stepPx = get(scrollBucketStepAtom)
+  const bucket = get(scrollBucketAtom)
+  const startPx = Math.max(0, (bucket - 1) * stepPx)
+  const endPx = (bucket + 2) * stepPx + canvasWidth
+  return [transform.getTick(startPx), transform.getTick(endPx)] as const
+})
 
 // actions
 const setScrollLeftInPixelsAtom = atom(
@@ -153,6 +187,9 @@ const setScrollLeftInPixelsAtom = atom(
     const contentWidth = get(contentWidthAtom)
     const maxX = contentWidth - canvasWidth
     const scrollLeft = clamp(x, 0, maxX)
+    if (Math.round(scrollLeft) === get(scrollLeftAtom)) {
+      return
+    }
     set(scrollLeftTicksAtom, transform.getTick(scrollLeft))
   },
 )

@@ -17,7 +17,7 @@ vi.mock("../../../hooks/useHistory", () => ({
 const sendEventMock = vi.fn()
 vi.mock("../../../hooks/usePlayer", () => ({
   usePlayer: () => ({
-    position: 0,
+    getPosition: () => 0,
     sendEvent: sendEventMock,
   }),
 }))
@@ -30,6 +30,9 @@ const createMockRootStore = () => {
     songStore,
     player: {
       position: 0,
+      onPositionChanged: {
+        subscribe: () => () => {},
+      },
     },
   } as any
 }

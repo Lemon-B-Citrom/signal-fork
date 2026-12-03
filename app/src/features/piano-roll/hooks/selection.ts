@@ -96,7 +96,7 @@ export const useDeleteSelection = () => {
 
 // Paste notes copied to the current position
 export const usePasteSelection = () => {
-  const { position } = usePlayer()
+  const { getPosition } = usePlayer()
   const { pushHistory } = useHistory()
   const pianoRollEditor = usePianoRollEditor()
 
@@ -111,9 +111,9 @@ export const usePasteSelection = () => {
 
       pushHistory()
 
-      pianoRollEditor.addClipboardNotes(data, position)
+      pianoRollEditor.addClipboardNotes(data, getPosition())
     },
-    [pianoRollEditor, position, pushHistory],
+    [pianoRollEditor, getPosition, pushHistory],
   )
 }
 

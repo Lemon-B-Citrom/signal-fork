@@ -20,12 +20,24 @@ function drawRuler(
   height: number,
   beats: RulerBeat[],
   theme: Theme,
+  minX: number,
+  maxX: number,
 ) {
   ctx.strokeStyle = theme.secondaryTextColor
   ctx.lineWidth = 1
+  ctx.textBaseline = "top"
+  ctx.font = `12px ${theme.canvasFont}`
+  ctx.fillStyle = theme.secondaryTextColor
   ctx.beginPath()
 
-  beats.forEach(({ beat, x, label }) => {
+  for (let i = 0; i < beats.length; i++) {
+    const { beat, x, label } = beats[i]
+    if (x < minX) {
+      continue
+    }
+    if (x > maxX) {
+      break
+    }
     if (beat === 0) {
       ctx.moveTo(x, height / 2)
       ctx.lineTo(x, height)
@@ -34,12 +46,9 @@ function drawRuler(
       ctx.lineTo(x, height)
     }
     if (label) {
-      ctx.textBaseline = "top"
-      ctx.font = `12px ${theme.canvasFont}`
-      ctx.fillStyle = theme.secondaryTextColor
       ctx.fillText(label, x + textPadding, textPadding)
     }
-  })
+  }
 
   ctx.closePath()
   ctx.stroke()
@@ -109,10 +118,15 @@ function drawTimeSignatures(
   height: number,
   events: RulerTimeSignature[],
   theme: Theme,
+  minX: number,
+  maxX: number,
 ) {
   ctx.textBaseline = "bottom"
   ctx.font = `11px ${theme.canvasFont}`
   events.forEach((e) => {
+    if (e.x < minX || e.x > maxX) {
+      return
+    }
     const label = `${e.numerator}/${e.denominator}`
     const size = ctx.measureText(label)
     const textHeight =
@@ -216,17 +230,24 @@ export const CanvasPianoRuler: FC<PianoRulerProps> = ({
 
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D) => {
+      const minX = scrollLeft - 50
+      const maxX = scrollLeft + width + 50
       ctx.clearRect(0, 0, width, height)
       ctx.save()
       ctx.translate(-scrollLeft + 0.5, 0)
-      drawRuler(ctx, height, rulerBeats, theme)
+      drawRuler(ctx, height, rulerBeats, theme, minX, maxX)
       if (loop !== null) {
         drawLoopPoints(ctx, loop, height, transform, theme)
       }
-      drawTimeSignatures(ctx, height, timeSignatures, theme)
+      drawTimeSignatures(ctx, height, timeSignatures, theme, minX, maxX)
       ctx.restore()
     },
     [width, transform, scrollLeft, rulerBeats, timeSignatures, loop, theme],
+  )
+
+  const onContextMenu: React.MouseEventHandler<HTMLCanvasElement> = useCallback(
+    (e) => e.preventDefault(),
+    [],
   )
 
   return (
@@ -235,7 +256,7 @@ export const CanvasPianoRuler: FC<PianoRulerProps> = ({
       width={width}
       height={height}
       onMouseDown={onMouseDown}
-      onContextMenu={(e) => e.preventDefault()}
+      onContextMenu={onContextMenu}
       style={style}
       className={className}
     />

@@ -12,7 +12,7 @@ import { useControlPane } from "./useControlPane"
 
 export const useCreateOrUpdateControlEventsValue = () => {
   const controlEditor = useControlEditor()
-  const { position } = usePlayer()
+  const { getPosition } = usePlayer()
   const { pushHistory } = useHistory()
   const { selectedEventIds } = useControlPane()
 
@@ -20,9 +20,13 @@ export const useCreateOrUpdateControlEventsValue = () => {
     (value: number) => {
       pushHistory()
 
-      controlEditor.createOrUpdateItemValue(selectedEventIds, value, position)
+      controlEditor.createOrUpdateItemValue(
+        selectedEventIds,
+        value,
+        getPosition(),
+      )
     },
-    [selectedEventIds, controlEditor, position, pushHistory],
+    [selectedEventIds, controlEditor, getPosition, pushHistory],
   )
 }
 
@@ -83,7 +87,7 @@ export const useCopyControlSelection = () => {
 }
 
 export const usePasteControlSelection = () => {
-  const { position } = usePlayer()
+  const { getPosition } = usePlayer()
   const { pushHistory } = useHistory()
   const controlEditor = useControlEditor()
 
@@ -100,9 +104,9 @@ export const usePasteControlSelection = () => {
       }
 
       pushHistory()
-      controlEditor.pasteItemsAtPosition(data, position)
+      controlEditor.pasteItemsAtPosition(data, getPosition())
     },
-    [controlEditor, position, pushHistory],
+    [controlEditor, getPosition, pushHistory],
   )
 }
 

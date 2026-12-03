@@ -42,14 +42,15 @@ export function useTransportPanel() {
         useCallback(() => synthGroup.isMetronomeEnabled, [synthGroup]),
       )
     },
-    get currentMBTTime() {
-      const { measures, timebase } = useSong()
-      const { position } = usePlayer()
-
-      return useMemo(
-        () => Measure.getMBTString(measures, position, timebase),
-        [measures, timebase, position],
-      )
-    },
   }
+}
+
+export function useCurrentMBTTime() {
+  const { measures, timebase } = useSong()
+  const { position } = usePlayer()
+
+  return useMemo(
+    () => Measure.getMBTString(measures, position, timebase),
+    [measures, timebase, position],
+  )
 }

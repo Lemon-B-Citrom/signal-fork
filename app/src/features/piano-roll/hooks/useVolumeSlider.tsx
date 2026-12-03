@@ -1,30 +1,37 @@
 import {
   isVolumeEvent,
-  type Track,
+  type TrackEventOf,
   type TrackId,
   volumeMidiEvent,
 } from "@signal-app/core"
+import type { ControllerEvent } from "midifile-ts"
 import { useCallback, useState } from "react"
 import { useHistory } from "../../../hooks/useHistory"
 import { usePlayer } from "../../../hooks/usePlayer"
-import { useSyncTrackQuery } from "../../../hooks/useSyncTrackQuery"
+import { useSong } from "../../../hooks/useSong"
+import { useSyncTrackQueryAtPosition } from "../../../hooks/useSyncTrackQuery"
 import { useTrack } from "../../../hooks/useTrack"
 import { usePianoRoll } from "../hooks/usePianoRoll"
 
 const DEFAULT_VOLUME = 100
 
+const selectControllerValue = (
+  e: TrackEventOf<ControllerEvent> | undefined,
+) => e?.value
+
 function useCurrentVolume(trackId: TrackId) {
-  const { position } = usePlayer()
-  const query = useCallback(
-    (track: Track) => track.getVolume(position)?.value,
-    [position],
+  const { getTrack } = useSong()
+  const track = getTrack(trackId)
+  return useSyncTrackQueryAtPosition(
+    track,
+    isVolumeEvent,
+    selectControllerValue,
   )
-  return useSyncTrackQuery(trackId, query, isVolumeEvent)
 }
 
 export function useVolumeSlider() {
   const { selectedTrackId: trackId } = usePianoRoll()
-  const { position, sendEvent } = usePlayer()
+  const { getPosition, sendEvent } = usePlayer()
   const { pushHistory } = useHistory()
   const { channel, setVolume } = useTrack(trackId)
   const [isDragging, setIsDragging] = useState(false)
@@ -37,13 +44,13 @@ export function useVolumeSlider() {
         pushHistory()
       }
 
-      setVolume(volume, position)
+      setVolume(volume, getPosition())
 
       if (channel !== undefined) {
         sendEvent(volumeMidiEvent(0, channel, volume))
       }
     },
-    [pushHistory, setVolume, position, sendEvent, channel, isDragging],
+    [pushHistory, setVolume, getPosition, sendEvent, channel, isDragging],
   )
 
   return {

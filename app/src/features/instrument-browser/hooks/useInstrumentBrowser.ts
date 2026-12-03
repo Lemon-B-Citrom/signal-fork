@@ -28,7 +28,7 @@ export function useInstrumentBrowser(
     setChannel,
     removeEvents,
   } = useTrack(trackId)
-  const { isPlaying, sendEvent, position } = usePlayer()
+  const { isPlaying, sendEvent, getPosition } = usePlayer()
   const setTrackInstrumentAction = useSetTrackInstrument(
     trackId,
     targetEvent?.id,
@@ -106,8 +106,8 @@ export function useInstrumentBrowser(
   }, [setTrackInstrumentAction, programNumber])
 
   const insertInstrumentAtCurrentPosition = useCallback(() => {
-    insertTrackInstrumentAction(programNumber, position)
-  }, [insertTrackInstrumentAction, programNumber, position])
+    insertTrackInstrumentAction(programNumber, getPosition())
+  }, [insertTrackInstrumentAction, programNumber, getPosition])
 
   const deleteTargetEvent = useCallback(() => {
     if (targetEvent !== undefined) {

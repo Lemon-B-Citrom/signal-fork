@@ -1,12 +1,12 @@
 import { isNumber } from "lodash"
-import { type CanvasHTMLAttributes, Component } from "react"
+import { type CanvasHTMLAttributes, PureComponent } from "react"
 
 export interface DrawCanvasProps
   extends CanvasHTMLAttributes<HTMLCanvasElement> {
   draw: (ctx: CanvasRenderingContext2D) => void
 }
 
-export default class DrawCanvas extends Component<DrawCanvasProps> {
+export default class DrawCanvas extends PureComponent<DrawCanvasProps> {
   private canvas: HTMLCanvasElement | undefined
   private ctx: CanvasRenderingContext2D | undefined
 

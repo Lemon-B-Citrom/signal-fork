@@ -5,7 +5,7 @@ import { usePlayer } from "../../../hooks/usePlayer"
 import { useTrack } from "../../../hooks/useTrack"
 
 export const useSetTrackInstrument = (trackId: TrackId, eventId?: number) => {
-  const { sendEvent, position } = usePlayer()
+  const { sendEvent, getPosition } = usePlayer()
   const { pushHistory } = useHistory()
   const {
     channel,
@@ -18,6 +18,7 @@ export const useSetTrackInstrument = (trackId: TrackId, eventId?: number) => {
     (programNumber: number) => {
       pushHistory()
 
+      const position = getPosition()
       const targetEvent =
         eventId === undefined
           ? setProgramNumberAt(position, programNumber)
@@ -42,7 +43,7 @@ export const useSetTrackInstrument = (trackId: TrackId, eventId?: number) => {
       pushHistory,
       channel,
       sendEvent,
-      position,
+      getPosition,
       eventId,
       setProgramNumberAt,
       setProgramNumberById,
