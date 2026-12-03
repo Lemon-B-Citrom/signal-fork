@@ -1,26 +1,24 @@
-import { Rectangles } from "@ryohey/webgl-react"
 import { vec4 } from "gl-matrix"
-import type { FC } from "react"
+import { type FC, memo, useMemo } from "react"
+import { useTickScroll } from "../../hooks/useTickScroll"
+import { FastRectangles } from "./FastRectangles"
 
-export const Cursor: FC<{ x: number; height: number; zIndex: number }> = ({
-  x,
-  height,
-  zIndex,
-}) => {
-  const color = vec4.fromValues(1, 0, 0, 1)
+const cursorColor = vec4.fromValues(1, 0, 0, 1)
 
-  return (
-    <Rectangles
-      rects={[
+export const PlayheadCursor: FC<{ height: number; zIndex: number }> = memo(
+  ({ height, zIndex }) => {
+    const { cursorX } = useTickScroll()
+    const rects = useMemo(
+      () => [
         {
-          x,
+          x: cursorX,
           y: 0,
           width: 1,
           height,
         },
-      ]}
-      color={color}
-      zIndex={zIndex}
-    />
-  )
-}
+      ],
+      [cursorX, height],
+    )
+    return <FastRectangles rects={rects} color={cursorColor} zIndex={zIndex} />
+  },
+)

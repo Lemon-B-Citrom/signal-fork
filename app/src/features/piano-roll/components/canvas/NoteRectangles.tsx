@@ -1,7 +1,7 @@
 import { GLNode, useTransform } from "@ryohey/webgl-react"
 import type { Rect } from "@signal-app/geometry"
 import type { vec4 } from "gl-matrix"
-import type { FC } from "react"
+import { type FC, memo } from "react"
 import { type INoteData, NoteShader } from "./shaders/NoteShader"
 
 export interface NoteRectanglesProps {
@@ -13,28 +13,30 @@ export interface NoteRectanglesProps {
   zIndex?: number
 }
 
-export const NoteRectangles: FC<NoteRectanglesProps> = ({
-  rects,
-  strokeColor,
-  inactiveColor,
-  activeColor,
-  selectedColor,
-  zIndex = 0,
-}) => {
-  const projectionMatrix = useTransform()
+export const NoteRectangles: FC<NoteRectanglesProps> = memo(
+  ({
+    rects,
+    strokeColor,
+    inactiveColor,
+    activeColor,
+    selectedColor,
+    zIndex = 0,
+  }) => {
+    const projectionMatrix = useTransform()
 
-  return (
-    <GLNode
-      shader={NoteShader}
-      uniforms={{
-        projectionMatrix,
-        strokeColor,
-        selectedColor,
-        inactiveColor,
-        activeColor,
-      }}
-      buffer={rects}
-      zIndex={zIndex}
-    />
-  )
-}
+    return (
+      <GLNode
+        shader={NoteShader}
+        uniforms={{
+          projectionMatrix,
+          strokeColor,
+          selectedColor,
+          inactiveColor,
+          activeColor,
+        }}
+        buffer={rects}
+        zIndex={zIndex}
+      />
+    )
+  },
+)

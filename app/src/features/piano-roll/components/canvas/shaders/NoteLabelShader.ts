@@ -25,6 +25,7 @@ export class NoteLabelBuffer
   private bounds = new Float32Array(0)
   private noteNumbers = new Float32Array(0)
   private state = new Float32Array(0)
+  private lastData: (Rect & INoteLabelData)[] | null = null
 
   constructor(
     readonly vertexArray: VertexArray<
@@ -38,6 +39,11 @@ export class NoteLabelBuffer
   }
 
   update(rects: (Rect & INoteLabelData)[]) {
+    if (this.lastData === rects) {
+      return
+    }
+    this.lastData = rects
+
     if (this.bounds.length < rects.length * 4) {
       this.bounds = new Float32Array(rects.length * 4)
     }
@@ -50,7 +56,10 @@ export class NoteLabelBuffer
 
     for (let i = 0; i < rects.length; i++) {
       const r = rects[i]
-      this.bounds.set([r.x, r.y, r.width, r.height], i * 4)
+      this.bounds[i * 4 + 0] = r.x
+      this.bounds[i * 4 + 1] = r.y
+      this.bounds[i * 4 + 2] = r.width
+      this.bounds[i * 4 + 3] = r.height
       this.noteNumbers[i] = r.noteNumber
       this.state[i * 2] = r.velocity / 127
       this.state[i * 2 + 1] = r.isSelected ? 1 : 0

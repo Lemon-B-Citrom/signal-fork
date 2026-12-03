@@ -12,6 +12,8 @@ class VerticalLinesBuffer
   implements InstancedBuffer<number[], "position" | "x">
 {
   private _instanceCount: number = 0
+  private xBuffer = new Float32Array(0)
+  private lastData: number[] | null = null
 
   constructor(readonly vertexArray: VertexArray<"position" | "x">) {
     this.vertexArray.updateBuffer(
@@ -21,7 +23,16 @@ class VerticalLinesBuffer
   }
 
   update(xArray: number[]) {
-    this.vertexArray.updateBuffer("x", new Float32Array(xArray))
+    if (this.lastData === xArray) {
+      return
+    }
+    this.lastData = xArray
+
+    if (this.xBuffer.length < xArray.length) {
+      this.xBuffer = new Float32Array(xArray.length)
+    }
+    this.xBuffer.set(xArray)
+    this.vertexArray.updateBuffer("x", this.xBuffer.subarray(0, xArray.length))
     this._instanceCount = xArray.length
   }
 
