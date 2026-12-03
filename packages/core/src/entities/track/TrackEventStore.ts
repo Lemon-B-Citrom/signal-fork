@@ -2,6 +2,7 @@ import type { TrackEvent } from "../event/TrackEvent"
 
 export interface TrackEventStore {
   getEvents(): readonly TrackEvent[]
+  getMaxNoteDuration?(): number
   getEventById(id: number): TrackEvent | undefined
   getEventsByIds(ids: readonly number[]): readonly TrackEvent[]
   addEvents<T extends TrackEvent>(

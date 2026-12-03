@@ -1,6 +1,5 @@
 import { type Observable, ObservableValue } from "@signal-app/observable"
 import range from "lodash/range.js"
-import throttle from "lodash/throttle.js"
 import { type AnyEvent, MIDIControlEvents } from "midifile-ts"
 import { EventScheduler, type EventSchedulerSource } from "./EventScheduler.js"
 import { controllerMidiEvent, gsResetMidiEvent } from "./MidiEventFactory.js"
@@ -15,7 +14,7 @@ export interface LoopSetting {
 }
 
 const TIMER_INTERVAL = 50
-const LOOK_AHEAD_TIME = 50
+const LOOK_AHEAD_TIME = 100
 export const DEFAULT_TEMPO = 120
 
 export type IEventSource = EventSchedulerSource<PlayerEvent>
@@ -23,6 +22,7 @@ export type IEventSource = EventSchedulerSource<PlayerEvent>
 export class Player {
   private scheduler: EventScheduler<PlayerEvent> | null = null
   private interval: number | null = null
+  private positionSyncRafId: number | null = null
 
   private readonly _currentTempo = new ObservableValue(DEFAULT_TEMPO)
   private readonly _currentTick = new ObservableValue(0)
@@ -60,7 +60,6 @@ export class Player {
     this._isPlaying.set(true)
     this.output.activate()
     this.interval = window.setInterval(() => this._onTimer(), TIMER_INTERVAL)
-    this.output.activate()
   }
 
   set position(tick: number) {
@@ -71,6 +70,7 @@ export class Player {
       return
     }
     tick = Math.min(Math.max(Math.floor(tick), 0), this.eventSource.endOfSong)
+    this.cancelPositionSync()
     this.scheduler?.scheduleSeek(tick)
     this._currentTick.set(tick)
   }
@@ -158,12 +158,13 @@ export class Player {
 
   stop = () => {
     this.scheduler?.scheduleStop()
-    // prevent a pending throttled sync from overwriting a position set right after stop()
-    this.syncPosition.cancel()
+    // prevent a pending sync from overwriting a position set right after stop()
+    this.cancelPositionSync()
   }
 
   private finalizeStop() {
     this.scheduler = null
+    this.cancelPositionSync()
     this._isPlaying.set(false)
 
     if (this.interval !== null) {
@@ -196,11 +197,35 @@ export class Player {
     this.output.sendEvent(event, delayTime, timestampNow, trackId)
   }
 
-  private syncPosition = throttle(() => {
+  private syncPosition = () => {
     if (this.scheduler !== null) {
       this._currentTick.set(this.scheduler.scheduledTick)
     }
-  }, 50)
+  }
+
+  private schedulePositionSync() {
+    if (typeof requestAnimationFrame === "undefined") {
+      this.syncPosition()
+      return
+    }
+    if (this.positionSyncRafId !== null) {
+      return
+    }
+    this.positionSyncRafId = requestAnimationFrame(() => {
+      this.positionSyncRafId = null
+      this.syncPosition()
+    })
+  }
+
+  private cancelPositionSync() {
+    if (this.positionSyncRafId === null) {
+      return
+    }
+    if (typeof cancelAnimationFrame !== "undefined") {
+      cancelAnimationFrame(this.positionSyncRafId)
+    }
+    this.positionSyncRafId = null
+  }
 
   private applyPlayerEvent(
     e: DistributiveOmit<AnyEvent, "deltaTime" | "channel">,
@@ -244,9 +269,10 @@ export class Player {
 
     if (shouldStop) {
       this.finalizeStop()
+      return
     }
 
-    this.syncPosition()
+    this.schedulePositionSync()
   }
 
   // convenience methods

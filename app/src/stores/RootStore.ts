@@ -25,6 +25,7 @@ export default class RootStore {
   readonly midiMonitor: MIDIMonitor
   readonly bluetoothMIDIDeviceStore: BluetoothMIDIDeviceStore
   readonly autoSaveService: AutoSaveService
+  private metronomeSetupPromise: Promise<void> | null = null
 
   constructor() {
     const context = new (window.AudioContext || window.webkitAudioContext)()
@@ -33,7 +34,10 @@ export default class RootStore {
     this.synthGroup = new GroupOutput(this.metronomeSynth)
     this.synthGroup.outputs.push({ synth: this.synth, isEnabled: true })
 
-    const eventSource = new EventSource(this.songStore)
+    const eventSource = new EventSource(
+      this.songStore,
+      () => this.synthGroup.isMetronomeEnabled,
+    )
     this.player = new Player(this.synthGroup, eventSource)
 
     this.midiDeviceStore = new MIDIDeviceStore()
@@ -58,14 +62,29 @@ export default class RootStore {
 
   async init() {
     await this.synth.setup()
-    this.setupMetronomeSynth()
+    if (this.synthGroup.isMetronomeEnabled) {
+      this.setupMetronomeSynth()
+    } else {
+      const unsubscribe = this.synthGroup.onIsMetronomeEnabledChanged.subscribe(
+        () => {
+          if (this.synthGroup.isMetronomeEnabled) {
+            unsubscribe()
+            this.setupMetronomeSynth()
+          }
+        },
+      )
+    }
     this.autoSaveService.startAutoSave()
     this.bluetoothMIDIDeviceStore.autoConnect()
   }
 
-  private async setupMetronomeSynth() {
-    const data = await loadMetronomeSoundFontData()
-    await this.metronomeSynth.loadSoundFont(await SoundFont.load(data))
+  private setupMetronomeSynth(): Promise<void> {
+    this.metronomeSetupPromise ??= (async () => {
+      await this.synth.setup()
+      const data = await loadMetronomeSoundFontData()
+      await this.metronomeSynth.loadSoundFont(await SoundFont.load(data))
+    })()
+    return this.metronomeSetupPromise
   }
 }
 

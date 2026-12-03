@@ -61,4 +61,15 @@ describe("control editor composed queries", () => {
 
     expect(items).toStrictEqual([])
   })
+
+  it("getItemsInRangeWithPrevious includes exact start boundary without duplicating it as previous", () => {
+    const editor = createTrackControlEditor()
+    editor.addItem({ tick: 5, value: 1 })
+    editor.addItem({ tick: 10, value: 2 })
+    editor.addItem({ tick: 25, value: 3 })
+
+    const items = getItemsInRangeWithPrevious([10, 25])(editor)
+
+    expect(items.map((item) => item.tick)).toStrictEqual([5, 10])
+  })
 })

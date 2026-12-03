@@ -73,6 +73,7 @@ export class Track implements TrackEventStore {
   private readonly _onChanged: Observable
   private readonly _filteredEventsObservers = new Set<FilteredEventsObserver>()
 
+  private _maxNoteDuration: number | null = null
   private unsubscribeReaction: Unsubscribe | null = null
 
   constructor() {
@@ -89,6 +90,7 @@ export class Track implements TrackEventStore {
   private setupReactions() {
     this.unsubscribeReaction?.()
     this.unsubscribeReaction = this._events.onChange.subscribe((change) => {
+      this._maxNoteDuration = null
       const changedEvents = ("added" in change ? change.added : []).concat(
         "removed" in change ? change.removed : [],
       )
@@ -136,6 +138,7 @@ export class Track implements TrackEventStore {
   }
 
   afterDeserialize() {
+    this._maxNoteDuration = null
     this.didEventsChanged(this.events)
     this.setupReactions()
   }
@@ -267,6 +270,20 @@ export class Track implements TrackEventStore {
     flow(fn, this.query)
 
   getEvents = this.bindQuery(Queries.getAll)
+  getMaxNoteDuration = (): number => {
+    if (this._maxNoteDuration === null) {
+      let maxDuration = 0
+      const events = this.events
+      for (let i = 0; i < events.length; i++) {
+        const e = events[i]
+        if (isNoteEvent(e) && e.duration > maxDuration) {
+          maxDuration = e.duration
+        }
+      }
+      this._maxNoteDuration = maxDuration
+    }
+    return this._maxNoteDuration
+  }
   getEventById = this.bindQuery(Queries.getEventById)
   getEventsByIds = this.bindQuery(Queries.getEventsByIds)
   hasProgramChangeEventAfter = this.bindQuery(

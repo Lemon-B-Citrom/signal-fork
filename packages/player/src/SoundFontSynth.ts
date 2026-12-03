@@ -34,7 +34,9 @@ export class SoundFontSynth implements SynthOutput {
   async loadSoundFont(soundFont: SoundFont) {
     // Init synth if needed
     if (this.synth === null) {
-      this.synth = new WorkletSynthesizer(this.context)
+      this.synth = new WorkletSynthesizer(this.context, {
+        eventsEnabled: false,
+      })
       this.synth.connect(this.context.destination)
     }
 

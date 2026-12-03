@@ -38,19 +38,10 @@ export class GroupOutput implements SynthOutput {
   }
 
   activate() {
-    this.outputs.filter((o) => o.isEnabled).forEach((o) => o.synth.activate())
-  }
-
-  private getOutputs(trackId: TrackId | undefined): SynthOutput[] {
-    if (trackId === METRONOME_TRACK_ID) {
-      return this.isMetronomeEnabled ? [this.metronomeOutput] : []
-    } else if (
-      trackId !== undefined &&
-      !TrackMute.shouldPlayTrack(trackId)(this.trackMute)
-    ) {
-      return []
-    } else {
-      return this.outputs.filter((o) => o.isEnabled).map((o) => o.synth)
+    for (const o of this.outputs) {
+      if (o.isEnabled) {
+        o.synth.activate()
+      }
     }
   }
 
@@ -60,9 +51,23 @@ export class GroupOutput implements SynthOutput {
     timestampNow: number,
     trackId?: TrackId,
   ): void {
-    this.getOutputs(trackId).forEach((synth) =>
-      synth.sendEvent(event, delayTime, timestampNow, trackId),
-    )
+    if (trackId === METRONOME_TRACK_ID) {
+      if (this.isMetronomeEnabled) {
+        this.metronomeOutput.sendEvent(event, delayTime, timestampNow, trackId)
+      }
+      return
+    }
+    if (
+      trackId !== undefined &&
+      !TrackMute.shouldPlayTrack(trackId)(this.trackMute)
+    ) {
+      return
+    }
+    for (const o of this.outputs) {
+      if (o.isEnabled) {
+        o.synth.sendEvent(event, delayTime, timestampNow, trackId)
+      }
+    }
   }
 
   private emitIsMetronomeEnabledChanged() {

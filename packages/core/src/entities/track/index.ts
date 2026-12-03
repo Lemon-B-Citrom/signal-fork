@@ -1,3 +1,4 @@
+export * from "./getNotesInRange"
 export * from "./Track"
 export * from "./TrackColor"
 export * from "./TrackEventStore"

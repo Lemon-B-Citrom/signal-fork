@@ -2,6 +2,8 @@ import type { ControllerEvent } from "midifile-ts"
 import { describe, expect, it } from "vitest"
 import { isPanEvent, isVolumeEvent } from "../event/identify"
 import type { NoteEvent, TrackEventOf } from "../event/TrackEvent"
+import { Range } from "../geometry/Range"
+import { getNotesInRange } from "./getNotesInRange"
 import { Track } from "./Track"
 import { emptyTrack } from "./TrackFactory"
 
@@ -253,5 +255,46 @@ describe("Track", () => {
     expect(changes).toBe(1)
 
     unsubscribeSecond()
+  })
+
+  it("invalidates cached maxNoteDuration when notes are added, lengthened, or removed", () => {
+    const track = emptyTrack(0)
+    const shortNote = track.addEvent<NoteEvent>({
+      type: "channel",
+      subtype: "note",
+      tick: 10,
+      duration: 20,
+      velocity: 100,
+      noteNumber: 60,
+    })
+
+    expect(track.getMaxNoteDuration()).toBe(20)
+    expect(getNotesInRange(track, Range.create(100, 200))).toEqual([])
+
+    // Lengthen existing note so it reaches [100, 200)
+    track.updateEvent<NoteEvent>(shortNote.id, { duration: 120 })
+    expect(track.getMaxNoteDuration()).toBe(120)
+    expect(
+      getNotesInRange(track, Range.create(100, 200)).map((n) => n.id),
+    ).toEqual([shortNote.id])
+
+    // Add a longer note starting before range and overlapping it
+    const longNote = track.addEvent<NoteEvent>({
+      type: "channel",
+      subtype: "note",
+      tick: 0,
+      duration: 250,
+      velocity: 100,
+      noteNumber: 62,
+    })
+    expect(track.getMaxNoteDuration()).toBe(250)
+    expect(
+      getNotesInRange(track, Range.create(210, 300)).map((n) => n.id),
+    ).toEqual([longNote.id])
+
+    // Remove the longer note and verify cache shrinks back
+    track.removeEvent(longNote.id)
+    expect(track.getMaxNoteDuration()).toBe(120)
+    expect(getNotesInRange(track, Range.create(210, 300))).toEqual([])
   })
 })

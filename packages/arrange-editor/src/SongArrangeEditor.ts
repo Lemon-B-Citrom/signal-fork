@@ -1,4 +1,4 @@
-import type { Song, Track, TrackEvent } from "@signal-app/core"
+import type { Range, Song, Track, TrackEvent } from "@signal-app/core"
 import {
   combineSubscription,
   switchSubscription,
@@ -7,6 +7,7 @@ import {
 import {
   type ArrangeNote,
   getArrangeNotesInTrack,
+  getArrangeNotesInTrackInRange,
 } from "./entities/ArrangeNote"
 
 const runTracksTransaction = <R>(tracks: readonly Track[], fn: () => R): R => {
@@ -44,6 +45,11 @@ export class SongArrangeEditor {
   getArrangeNotes = (): readonly ArrangeNote[] =>
     this.tracks.flatMap((track, index) =>
       getArrangeNotesInTrack(track.id, index)(track),
+    )
+
+  getArrangeNotesInRange = (tickRange: Range): readonly ArrangeNote[] =>
+    this.tracks.flatMap((track, index) =>
+      getArrangeNotesInTrackInRange(track.id, index, tickRange)(track),
     )
 
   // mutations
