@@ -1,5 +1,5 @@
-import { isEventInRange, isNotUndefined, type Range } from "@signal-app/core"
-import { maxBy, min } from "lodash"
+import { isNotUndefined, type Range } from "@signal-app/core"
+import { min } from "lodash"
 import type { ControlItem } from "../entities/ControlItem"
 import type { ClipboardData } from "../entities/clipboardTypes"
 import type { ControlEditorQuery } from "./type"
@@ -28,15 +28,5 @@ export const getItemsClipboardData =
 
 export const getItemsInRangeWithPrevious =
   (tickRange: Range): ControlEditorQuery<readonly ControlItem[]> =>
-  (editor) => {
-    const [tickStart] = tickRange
-    const items = editor.getItems()
-
-    const itemsInRange = items.filter(isEventInRange(tickRange))
-    const prevItem = maxBy(
-      items.filter((item) => item.tick < tickStart),
-      (item) => item.tick,
-    )
-
-    return prevItem ? [prevItem, ...itemsInRange] : itemsInRange
-  }
+  (editor) =>
+    editor.getItemsInRangeWithPrevious(tickRange)

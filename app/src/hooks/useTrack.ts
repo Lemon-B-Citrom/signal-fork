@@ -2,15 +2,21 @@ import {
   isProgramChangeEvent,
   type TrackColor,
   type TrackEvent,
+  type TrackEventOf,
   type TrackId,
 } from "@signal-app/core"
+import type { ProgramChangeEvent } from "midifile-ts"
 import { useCallback, useSyncExternalStore } from "react"
 import { TrackMute } from "../trackMute/TrackMute"
-import { usePlayer } from "./usePlayer"
 import { useSong } from "./useSong"
+import { useSyncTrackQueryAtPosition } from "./useSyncTrackQuery"
 import { useTrackMute } from "./useTrackMute"
 
 const noop = () => () => {}
+
+const selectProgramNumber = (
+  e: TrackEventOf<ProgramChangeEvent> | undefined,
+) => e?.value ?? 0
 
 export function useTrack(id: TrackId) {
   const { getTrack } = useSong()
@@ -30,17 +36,11 @@ export function useTrack(id: TrackId) {
       )
     },
     get programNumber() {
-      const { position } = usePlayer()
-      const subscribe = useCallback(
-        (listener: () => void) =>
-          track?.subscribeEventsChanged(isProgramChangeEvent, listener) ?? noop,
-        [track],
+      return useSyncTrackQueryAtPosition(
+        track,
+        isProgramChangeEvent,
+        selectProgramNumber,
       )
-      const getSnapshot = useCallback(
-        () => track?.getProgramChangeEvent(position)?.value ?? 0,
-        [position, track],
-      )
-      return useSyncExternalStore(subscribe, getSnapshot)
     },
     get name() {
       return useSyncExternalStore(

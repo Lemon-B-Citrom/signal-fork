@@ -44,6 +44,7 @@ export const createArrangeEditor = (song: Song) => {
 
     getTrackCount: () => editor.trackCount,
     listNotes: editor.getArrangeNotes,
+    listNotesInRange: editor.getArrangeNotesInRange,
     getEventIdsInSelection: bindQuery(getEventIdsInSelection),
     hasEventsInSelection: bindQuery(hasEventsInSelection),
     getEventsClipboardData: bindQuery(getEventsClipboardData),

@@ -20,6 +20,7 @@ export class NoteBuffer
   private _instanceCount: number = 0
   private boundsBuffer = new Float32Array(0)
   private stateBuffer = new Float32Array(0)
+  private lastData: (Rect & INoteData)[] | null = null
 
   constructor(
     readonly vertexArray: VertexArray<"position" | "bounds" | "state">,
@@ -31,6 +32,11 @@ export class NoteBuffer
   }
 
   update(rects: (Rect & INoteData)[]) {
+    if (this.lastData === rects) {
+      return
+    }
+    this.lastData = rects
+
     if (
       this.boundsBuffer.length < rects.length * 4 ||
       this.stateBuffer.length < rects.length * 2

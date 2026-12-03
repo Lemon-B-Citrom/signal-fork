@@ -1,6 +1,6 @@
 import styled from "@emotion/styled"
 import { Positioned } from "@signal-app/ui"
-import type { FC } from "react"
+import { type FC, memo, useMemo } from "react"
 import { Layout } from "../../../Constants"
 import { Ruler } from "../../ruler"
 import { useKeyScroll } from "../hooks/useKeyScroll"
@@ -24,28 +24,39 @@ const RulerPosition = styled(Positioned)`
 
 const LeftTopSpace = styled(RulerPosition)``
 
-export const PianoRollStage: FC<PianoRollStageProps> = ({
-  width,
-  height,
-  keyWidth,
-}) => {
+const PositionedPianoKeys: FC<{ keyWidth: number }> = ({ keyWidth }) => {
   const { scrollTop } = useKeyScroll()
+  const style = useMemo(
+    () => ({ transform: `translateY(${-scrollTop}px)` }),
+    [scrollTop],
+  )
 
   return (
-    <Container>
-      <Positioned top={Layout.rulerHeight} left={keyWidth}>
-        <PianoRollCanvas width={width} height={height - Layout.rulerHeight} />
-      </Positioned>
-      <Positioned top={-scrollTop + Layout.rulerHeight}>
-        <PianoKeys width={keyWidth} />
-      </Positioned>
-      <LeftTopSpace width={keyWidth} />
-      <RulerPosition left={keyWidth}>
-        <Ruler />
-      </RulerPosition>
-      <Positioned top={Layout.rulerHeight} left={keyWidth}>
-        <InstrumentLane width={width} />
-      </Positioned>
-    </Container>
+    <Positioned top={Layout.rulerHeight} style={style}>
+      <PianoKeys width={keyWidth} />
+    </Positioned>
   )
 }
+
+export const PianoRollStage: FC<PianoRollStageProps> = memo(
+  ({ width, height, keyWidth }) => {
+    return (
+      <Container>
+        <Positioned top={Layout.rulerHeight} left={keyWidth}>
+          <PianoRollCanvas
+            width={width}
+            height={height - Layout.rulerHeight}
+          />
+        </Positioned>
+        <PositionedPianoKeys keyWidth={keyWidth} />
+        <LeftTopSpace width={keyWidth} />
+        <RulerPosition left={keyWidth}>
+          <Ruler />
+        </RulerPosition>
+        <Positioned top={Layout.rulerHeight} left={keyWidth}>
+          <InstrumentLane width={width} />
+        </Positioned>
+      </Container>
+    )
+  },
+)

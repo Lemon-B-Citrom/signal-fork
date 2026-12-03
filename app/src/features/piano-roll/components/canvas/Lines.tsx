@@ -1,7 +1,7 @@
 import { useTheme } from "@emotion/react"
 import { GLFallback } from "@ryohey/webgl-react"
 import Color from "color"
-import { type FC, useMemo } from "react"
+import { type FC, memo, useMemo } from "react"
 import { Layout } from "../../../../Constants"
 import { KeySignature } from "../../../../entities/scale/KeySignature"
 import { colorToVec4 } from "../../../../gl/color"
@@ -20,15 +20,15 @@ export interface LinesProps {
   zIndex: number
 }
 
-export const Lines: FC<LinesProps> = (props) => {
+export const Lines: FC<LinesProps> = memo((props) => {
   return <GLFallback component={_Lines} fallback={LegacyLines} {...props} />
-}
+})
 
 const _Lines: FC<{ zIndex: number }> = ({ zIndex }) => {
   const theme = useTheme()
   const { keySignature } = usePianoRoll()
   const { canvasWidth } = useTickScroll()
-  const { scrollTop, canvasHeight, scaleY } = useKeyScroll()
+  const { scaleY } = useKeyScroll()
 
   const laneColors = useMemo(() => {
     const whiteLaneColor = colorToVec4(
@@ -74,14 +74,19 @@ const _Lines: FC<{ zIndex: number }> = ({ zIndex }) => {
     [theme],
   )
 
+  const rect = useMemo(
+    () => ({
+      x: 0,
+      y: 0,
+      width: canvasWidth,
+      height: scaleY * Layout.keyHeight * 128,
+    }),
+    [canvasWidth, scaleY],
+  )
+
   return (
     <HorizontalGrid
-      rect={{
-        x: 0,
-        y: scrollTop,
-        width: canvasWidth,
-        height: canvasHeight,
-      }}
+      rect={rect}
       color={color}
       highlightedColor={hightlightedColor}
       laneColors={laneColors}

@@ -1,5 +1,5 @@
 import type React from "react"
-import { type FC, useCallback, useState } from "react"
+import { type FC, memo, useCallback, useState } from "react"
 import { useContextMenu } from "../../../hooks/useContextMenu"
 import { usePlayer } from "../../../hooks/usePlayer"
 import { RulerEditorProvider } from "../context/RulerEditorProvider"
@@ -125,8 +125,8 @@ const RulerContent: FC<PianoRulerProps> = ({
   )
 }
 
-export const Ruler: FC<PianoRulerProps> = (props) => (
+export const Ruler: FC<PianoRulerProps> = memo((props) => (
   <RulerEditorProvider>
     <RulerContent {...props} />
   </RulerEditorProvider>
-)
+))

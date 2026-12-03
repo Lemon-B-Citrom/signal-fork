@@ -2,6 +2,7 @@ import { useTheme } from "@emotion/react"
 import { type TrackId, trackColorToVec4 } from "@signal-app/core"
 import Color from "color"
 import { vec4 } from "gl-matrix"
+import { useMemo } from "react"
 import { colorToVec4 } from "../../../gl/color"
 import { useTrack } from "../../../hooks/useTrack"
 
@@ -16,18 +17,20 @@ export const useGhostNoteColor = (trackId: TrackId): NoteStyle => {
   const theme = useTheme()
   const { color } = useTrack(trackId)
 
-  const ghostNoteColor = colorToVec4(Color(theme.ghostNoteColor))
-  const transparentColor = vec4.zero(vec4.create())
-  const trackColor = color !== undefined ? trackColorToVec4(color) : null
-  const ghostedColor =
-    trackColor !== null
-      ? vec4.lerp(vec4.create(), trackColor, ghostNoteColor, 0.7)
-      : ghostNoteColor
+  return useMemo(() => {
+    const ghostNoteColor = colorToVec4(Color(theme.ghostNoteColor))
+    const transparentColor = vec4.zero(vec4.create())
+    const trackColor = color !== undefined ? trackColorToVec4(color) : null
+    const ghostedColor =
+      trackColor !== null
+        ? vec4.lerp(vec4.create(), trackColor, ghostNoteColor, 0.7)
+        : ghostNoteColor
 
-  return {
-    inactiveColor: transparentColor,
-    activeColor: ghostedColor,
-    selectedColor: ghostedColor,
-    strokeColor: transparentColor,
-  }
+    return {
+      inactiveColor: transparentColor,
+      activeColor: ghostedColor,
+      selectedColor: ghostedColor,
+      strokeColor: transparentColor,
+    }
+  }, [theme, color])
 }

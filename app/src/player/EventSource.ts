@@ -3,6 +3,7 @@ import {
   convertTrackEvents,
   getStatusEvents,
   isEventInRange,
+  lowerBoundTick,
   noteOnMidiEvent,
   Range,
   type SongStore,
@@ -13,7 +14,10 @@ import type { IEventSource, PlayerEvent } from "@signal-app/player"
 export const METRONOME_TRACK_ID = 99999 as TrackId
 
 export class EventSource implements IEventSource {
-  constructor(private readonly songStore: SongStore) {}
+  constructor(
+    private readonly songStore: SongStore,
+    private readonly isMetronomeEnabled: () => boolean = () => true,
+  ) {}
 
   get timebase(): number {
     return this.songStore.song.timebase
@@ -24,14 +28,24 @@ export class EventSource implements IEventSource {
   }
 
   getEvents(startTick: number, endTick: number): PlayerEvent[] {
+    if (startTick >= endTick) {
+      return []
+    }
     const { song } = this.songStore
+    const events = song.allEvents as PlayerEvent[]
+    const startIndex = lowerBoundTick(events, startTick, 0)
+    const endIndex = lowerBoundTick(events, endTick, startIndex)
+    const result = events.slice(startIndex, endIndex)
+
+    if (!this.isMetronomeEnabled()) {
+      return result
+    }
+
     const range = Range.create(startTick, endTick)
     const beatEvents = Beat.createInRange(song.measures, song.timebase, range)
       .filter(isEventInRange(range))
       .flatMap((b) => beatToEvents(b))
-    return (song.allEvents as PlayerEvent[])
-      .filter(isEventInRange(range))
-      .concat(beatEvents)
+    return result.concat(beatEvents)
   }
 
   getCurrentStateEvents(tick: number) {

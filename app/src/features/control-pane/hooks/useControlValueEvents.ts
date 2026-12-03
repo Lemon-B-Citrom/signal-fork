@@ -4,14 +4,14 @@ import { useTickScroll } from "../../../hooks/useTickScroll"
 import { useControlEditor } from "./useControlEditor"
 
 export function useControlValueEvents() {
-  const { tickRange } = useTickScroll()
+  const { bufferedTickRange } = useTickScroll()
   const controlEditor = useControlEditor()
 
   return useDerivedValue(
     controlEditor.observeItems,
     useCallback(
-      () => controlEditor.getItemsInRangeWithPrevious(tickRange),
-      [controlEditor, tickRange],
+      () => controlEditor.getItemsInRangeWithPrevious(bufferedTickRange),
+      [controlEditor, bufferedTickRange],
     ),
   )
 }

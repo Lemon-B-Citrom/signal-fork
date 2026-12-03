@@ -40,7 +40,7 @@ export const useCopyTempoSelection = () => {
 }
 
 export const usePasteTempoSelection = () => {
-  const { position } = usePlayer()
+  const { getPosition } = usePlayer()
   const { pushHistory } = useHistory()
   const tempoEditor = useTempoEditorService()
 
@@ -54,9 +54,9 @@ export const usePasteTempoSelection = () => {
       }
 
       pushHistory()
-      tempoEditor.pasteItemsAtPosition(data, position)
+      tempoEditor.pasteItemsAtPosition(data, getPosition())
     },
-    [pushHistory, tempoEditor, position],
+    [pushHistory, tempoEditor, getPosition],
   )
 }
 

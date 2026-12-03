@@ -36,3 +36,49 @@ export function filter<T>(fn: (item: T) => boolean) {
 export function some<T>(fn: (item: T) => boolean) {
   return (array: readonly T[]): boolean => array.some(fn)
 }
+
+/**
+ * Returns the first index `i >= startIndex` where `events[i].tick >= targetTick`
+ * (or `events.length` if all elements have `tick < targetTick`).
+ * Assumes `events` is sorted ascending by `tick`.
+ */
+export function lowerBoundTick<T extends { tick: number }>(
+  events: readonly T[],
+  targetTick: number,
+  startIndex = 0,
+): number {
+  let low = startIndex
+  let high = events.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    if (events[mid].tick < targetTick) {
+      low = mid + 1
+    } else {
+      high = mid
+    }
+  }
+  return low
+}
+
+/**
+ * Returns the first index `i >= startIndex` where `events[i].tick > targetTick`
+ * (or `events.length` if all elements have `tick <= targetTick`).
+ * Assumes `events` is sorted ascending by `tick`.
+ */
+export function upperBoundTick<T extends { tick: number }>(
+  events: readonly T[],
+  targetTick: number,
+  startIndex = 0,
+): number {
+  let low = startIndex
+  let high = events.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    if (events[mid].tick <= targetTick) {
+      low = mid + 1
+    } else {
+      high = mid
+    }
+  }
+  return low
+}

@@ -24,6 +24,7 @@ export function usePlayer() {
         useCallback(() => player.loop, [player]),
       )
     },
+    getPosition: useCallback(() => player.position, [player]),
     setPosition: useCallback(
       (tick: number) => {
         player.position = tick

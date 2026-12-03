@@ -4,14 +4,14 @@ import { useTickScroll } from "../../../hooks/useTickScroll"
 import { useVelocityEditor } from "./useVelocityEditor"
 
 export function useVelocityItems() {
-  const { tickRange } = useTickScroll()
+  const { bufferedTickRange } = useTickScroll()
   const velocityEditor = useVelocityEditor()
 
   return useDerivedValue(
     velocityEditor.observeItems,
     useCallback(
-      () => velocityEditor.getNotesStartingInRange(tickRange),
-      [velocityEditor, tickRange],
+      () => velocityEditor.getNotesStartingInRange(bufferedTickRange),
+      [velocityEditor, bufferedTickRange],
     ),
   )
 }

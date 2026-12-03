@@ -1,10 +1,11 @@
-import { Beat } from "@signal-app/core"
+import { Beat, type Measure } from "@signal-app/core"
 import { atom, useAtomValue, useSetAtom, useStore } from "jotai"
+import { useHydrateAtoms } from "jotai/utils"
 import type { Store } from "jotai/vanilla/store"
 import { createScope, ScopeProvider } from "jotai-scope"
-import { useEffect } from "react"
+import { useLayoutEffect } from "react"
 import { useSong } from "./useSong"
-import { useTickScroll } from "./useTickScroll"
+import { bufferedTickRangeAtom, transformAtom } from "./useTickScroll"
 
 export type BeatWithX = Beat & {
   readonly x: number
@@ -12,7 +13,7 @@ export type BeatWithX = Beat & {
 
 export const createBeatsScope = (parentStore: Store) =>
   createScope({
-    atoms: [beatsAtom],
+    atoms: [measuresAtom, timebaseAtom],
     parentStore,
   })
 
@@ -23,20 +24,25 @@ export function BeatsProvider({
   scope: Store
   children: React.ReactNode
 }) {
-  const { transform, tickRange } = useTickScroll()
   const { measures, timebase } = useSong()
-  const setBeats = useSetAtom(beatsAtom, { store: scope })
+  const setMeasures = useSetAtom(measuresAtom, { store: scope })
+  const setTimebase = useSetAtom(timebaseAtom, { store: scope })
 
-  // update beats when scroll, measures changed
-  useEffect(() => {
-    const beats = Beat.createInRange(measures, timebase, tickRange).map(
-      (b) => ({
-        ...b,
-        x: Math.round(transform.getX(b.tick)),
-      }),
-    )
-    setBeats(beats)
-  }, [transform, tickRange, measures, timebase, setBeats])
+  useHydrateAtoms(
+    [
+      [measuresAtom, measures],
+      [timebaseAtom, timebase],
+    ],
+    { store: scope },
+  )
+
+  useLayoutEffect(() => {
+    setMeasures(measures)
+  }, [measures, setMeasures])
+
+  useLayoutEffect(() => {
+    setTimebase(timebase)
+  }, [timebase, setTimebase])
 
   return <ScopeProvider scope={scope}>{children}</ScopeProvider>
 }
@@ -46,4 +52,15 @@ export function useBeats(store: Store = useStore()) {
 }
 
 // atoms
-const beatsAtom = atom<BeatWithX[]>([])
+const measuresAtom = atom<Measure[]>([])
+const timebaseAtom = atom(480)
+const beatsAtom = atom<BeatWithX[]>((get) => {
+  const measures = get(measuresAtom)
+  const timebase = get(timebaseAtom)
+  const transform = get(transformAtom)
+  const bufferedTickRange = get(bufferedTickRangeAtom)
+  return Beat.createInRange(measures, timebase, bufferedTickRange).map((b) => ({
+    ...b,
+    x: Math.round(transform.getX(b.tick)),
+  }))
+})

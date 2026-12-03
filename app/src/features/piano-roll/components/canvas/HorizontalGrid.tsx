@@ -1,7 +1,7 @@
 import { GLNode, useTransform } from "@ryohey/webgl-react"
 import type { Rect } from "@signal-app/geometry"
 import type { vec4 } from "gl-matrix"
-import type { FC } from "react"
+import { type FC, memo } from "react"
 import { HorizontalGridShader } from "./shaders/HorizontalGridShader"
 
 export interface HorizontalGridProps {
@@ -13,28 +13,23 @@ export interface HorizontalGridProps {
   zIndex?: number
 }
 
-export const HorizontalGrid: FC<HorizontalGridProps> = ({
-  rect,
-  color,
-  highlightedColor,
-  laneColors,
-  height,
-  zIndex = 0,
-}) => {
-  const projectionMatrix = useTransform()
+export const HorizontalGrid: FC<HorizontalGridProps> = memo(
+  ({ rect, color, highlightedColor, laneColors, height, zIndex = 0 }) => {
+    const projectionMatrix = useTransform()
 
-  return (
-    <GLNode
-      shader={HorizontalGridShader}
-      uniforms={{
-        projectionMatrix,
-        color,
-        highlightedColor,
-        laneColors,
-        height,
-      }}
-      buffer={rect}
-      zIndex={zIndex}
-    />
-  )
-}
+    return (
+      <GLNode
+        shader={HorizontalGridShader}
+        uniforms={{
+          projectionMatrix,
+          color,
+          highlightedColor,
+          laneColors,
+          height,
+        }}
+        buffer={rect}
+        zIndex={zIndex}
+      />
+    )
+  },
+)

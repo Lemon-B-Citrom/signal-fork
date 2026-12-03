@@ -1,30 +1,33 @@
 import {
   isPanEvent,
   panMidiEvent,
-  type Track,
+  type TrackEventOf,
   type TrackId,
 } from "@signal-app/core"
+import type { ControllerEvent } from "midifile-ts"
 import { useCallback, useState } from "react"
 import { useHistory } from "../../../hooks/useHistory"
 import { usePlayer } from "../../../hooks/usePlayer"
-import { useSyncTrackQuery } from "../../../hooks/useSyncTrackQuery"
+import { useSong } from "../../../hooks/useSong"
+import { useSyncTrackQueryAtPosition } from "../../../hooks/useSyncTrackQuery"
 import { useTrack } from "../../../hooks/useTrack"
 import { usePianoRoll } from "./usePianoRoll"
 
 const PAN_CENTER = 64
 
+const selectControllerValue = (
+  e: TrackEventOf<ControllerEvent> | undefined,
+) => e?.value
+
 function useCurrentPan(trackId: TrackId) {
-  const { position } = usePlayer()
-  const query = useCallback(
-    (track: Track) => track?.getPan(position)?.value,
-    [position],
-  )
-  return useSyncTrackQuery(trackId, query, isPanEvent)
+  const { getTrack } = useSong()
+  const track = getTrack(trackId)
+  return useSyncTrackQueryAtPosition(track, isPanEvent, selectControllerValue)
 }
 
 export function usePanSlider() {
   const { selectedTrackId: trackId } = usePianoRoll()
-  const { position, sendEvent } = usePlayer()
+  const { getPosition, sendEvent } = usePlayer()
   const { pushHistory } = useHistory()
   const { channel, setPan } = useTrack(trackId)
   const [isDragging, setIsDragging] = useState(false)
@@ -37,13 +40,13 @@ export function usePanSlider() {
         pushHistory()
       }
 
-      setPan(pan, position)
+      setPan(pan, getPosition())
 
       if (channel !== undefined) {
         sendEvent(panMidiEvent(0, channel, pan))
       }
     },
-    [pushHistory, setPan, position, sendEvent, channel, isDragging],
+    [pushHistory, setPan, getPosition, sendEvent, channel, isDragging],
   )
 
   return {

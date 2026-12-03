@@ -1,7 +1,7 @@
-import type { Rect } from "@signal-app/geometry"
-
 export interface TempoGraphItem {
   id: number
-  bounds: Rect
+  x: number
+  y: number
+  width: number
   bpm: number
 }

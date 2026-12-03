@@ -1,5 +1,5 @@
 import {
-  isEventOverlapRange,
+  getNotesInRange,
   isNoteEvent,
   type Range,
   type TrackEventStore,
@@ -15,13 +15,16 @@ import { useNoteCoordTransform } from "./useNoteCoordTransform"
 const ghostNotesQuery =
   (tickRange: Range) =>
   (track: TrackEventStore): readonly NoteEvent[] =>
-    track.getEvents().filter(isEventOverlapRange(tickRange)).filter(isNoteEvent)
+    getNotesInRange(track, tickRange)
 
 export function useGhostNotes(trackId: TrackId) {
   const { transform } = useNoteCoordTransform()
-  const { tickRange } = useTickScroll()
+  const { bufferedTickRange } = useTickScroll()
   const { isRhythmTrack } = useTrack(trackId)
-  const query = useMemo(() => ghostNotesQuery(tickRange), [tickRange])
+  const query = useMemo(
+    () => ghostNotesQuery(bufferedTickRange),
+    [bufferedTickRange],
+  )
   const noteEvents = useSyncTrackQuery(trackId, query, isNoteEvent) ?? []
 
   const getRect = useCallback(

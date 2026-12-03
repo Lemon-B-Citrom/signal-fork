@@ -1,41 +1,34 @@
-import {
-  isSetTempoEvent,
-  type Track,
-  UNASSIGNED_TRACK_ID,
-} from "@signal-app/core"
+import { isSetTempoEvent, type TrackEventOf } from "@signal-app/core"
 import { DEFAULT_TEMPO } from "@signal-app/player"
+import type { SetTempoEvent } from "midifile-ts"
 import { useCallback } from "react"
 import { useConductorTrack } from "../../../hooks/useConductorTrack"
 import { usePlayer } from "../../../hooks/usePlayer"
 import { useSong } from "../../../hooks/useSong"
-import { useSyncTrackQuery } from "../../../hooks/useSyncTrackQuery"
+import { useSyncTrackQueryAtPosition } from "../../../hooks/useSyncTrackQuery"
+
+const selectTempo = (e: TrackEventOf<SetTempoEvent> | undefined) =>
+  e ? 60000000 / e.microsecondsPerBeat : DEFAULT_TEMPO
 
 export function useTempoForm() {
   const { conductorTrack } = useSong()
-  const { position, setCurrentTempo } = usePlayer()
+  const { getPosition, setCurrentTempo } = usePlayer()
   const { setTempo } = useConductorTrack()
 
   return {
     get tempo() {
-      const { position } = usePlayer()
-      const query = useCallback(
-        (track: Track) => track.getTempo(position),
-        [position],
-      )
-      return (
-        useSyncTrackQuery(
-          conductorTrack?.id ?? UNASSIGNED_TRACK_ID,
-          query,
-          isSetTempoEvent,
-        ) ?? DEFAULT_TEMPO
+      return useSyncTrackQueryAtPosition(
+        conductorTrack,
+        isSetTempoEvent,
+        selectTempo,
       )
     },
     changeTempo: useCallback(
       (bpm: number) => {
-        setTempo(bpm, position)
+        setTempo(bpm, getPosition())
         setCurrentTempo(bpm)
       },
-      [setTempo, position, setCurrentTempo],
+      [setTempo, getPosition, setCurrentTempo],
     ),
   }
 }

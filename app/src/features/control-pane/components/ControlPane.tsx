@@ -1,5 +1,5 @@
 import type { ValueEventType } from "@signal-app/control-editor"
-import type { FC } from "react"
+import { type FC, memo } from "react"
 import { usePianoRoll } from "../../piano-roll/hooks/usePianoRoll"
 import { ControlEditorProvider } from "../context/ControlEditorProvider"
 import { VelocityEditorProvider } from "../context/VelocityEditorProvider"
@@ -70,4 +70,4 @@ const ControlPaneWrapper: FC<ControlPaneProps> = (props) => {
   }
 }
 
-export default ControlPaneWrapper
+export default memo(ControlPaneWrapper)

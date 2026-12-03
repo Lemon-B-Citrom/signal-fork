@@ -1,6 +1,6 @@
 import { GLFallback } from "@ryohey/webgl-react"
 import type { TrackId } from "@signal-app/core"
-import type { FC } from "react"
+import { type FC, memo } from "react"
 import { useGhostNoteColor } from "../../hooks/useGhostNoteColor"
 import { useGhostNotes } from "../../hooks/useGhostNotes"
 import { LegacyGhostNotes } from "./lagacy/LegacyGhostNotes"
@@ -12,7 +12,7 @@ export interface GhostNoteProps {
   trackId: TrackId
 }
 
-export const GhostNotes: FC<GhostNoteProps> = (props) => {
+export const GhostNotes: FC<GhostNoteProps> = memo((props) => {
   return (
     <GLFallback
       component={_GhostNotes}
@@ -20,7 +20,7 @@ export const GhostNotes: FC<GhostNoteProps> = (props) => {
       {...props}
     />
   )
-}
+})
 
 const _GhostNotes: FC<GhostNoteProps> = ({ zIndex, trackId }) => {
   const { notes, isRhythmTrack } = useGhostNotes(trackId)

@@ -33,4 +33,6 @@ export const convertTrackEvents = (
 export const collectAllEvents = (
   tracks: readonly Track[],
 ): CollectableEvent[] =>
-  tracks.flatMap((t) => convertTrackEvents(t.events, t.channel, t.id))
+  tracks
+    .flatMap((t) => convertTrackEvents(t.events, t.channel, t.id))
+    .sort((a, b) => a.tick - b.tick)

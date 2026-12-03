@@ -9,8 +9,9 @@ export const useDragScrollGesture = (): MouseDownHandler<
   [],
   React.MouseEvent
 > => {
-  const { scrollTop, setScrollTop } = useTrackScroll()
-  const { scrollLeft, setScrollLeftInPixels, setAutoScroll } = useTickScroll()
+  const { getScrollTop, setScrollTop } = useTrackScroll()
+  const { getScrollLeft, setScrollLeftInPixels, setAutoScroll } =
+    useTickScroll()
 
   const setScrollLeft = useCallback(
     (v: number) => {
@@ -26,16 +27,22 @@ export const useDragScrollGesture = (): MouseDownHandler<
         return { x: e.clientX, y: e.clientY }
       }
       const startPos = createPoint(e.nativeEvent)
+      const startScrollLeft = getScrollLeft()
+      const startScrollTop = getScrollTop()
 
       observeDrag({
         onMouseMove(e) {
           const pos = createPoint(e)
           const delta = Point.sub(pos, startPos)
-          setScrollLeft(Math.max(0, scrollLeft - delta.x))
-          setScrollTop(Math.max(0, scrollTop - delta.y))
+          if (delta.x !== 0) {
+            setScrollLeft(Math.max(0, startScrollLeft - delta.x))
+          }
+          if (delta.y !== 0) {
+            setScrollTop(Math.max(0, startScrollTop - delta.y))
+          }
         },
       })
     },
-    [scrollLeft, scrollTop, setScrollLeft, setScrollTop],
+    [getScrollLeft, getScrollTop, setScrollLeft, setScrollTop],
   )
 }

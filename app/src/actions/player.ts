@@ -17,8 +17,8 @@ export const useStop = () => {
 
 export const useRewindOneBar = () => {
   const { measures, timebase } = useSong()
-  const { scrollLeftTicks, setScrollLeftInTicks } = usePianoRollTickScroll()
-  const { position, setPosition } = usePlayer()
+  const { getScrollLeftTicks, setScrollLeftInTicks } = usePianoRollTickScroll()
+  const { getPosition, setPosition } = usePlayer()
 
   const getPreviousMeasureTick = useCallback(
     (position: number) =>
@@ -27,27 +27,31 @@ export const useRewindOneBar = () => {
   )
 
   return useCallback(() => {
-    const tick = getPreviousMeasureTick(position)
+    const tick = getPreviousMeasureTick(getPosition())
     setPosition(tick)
 
     // make sure player doesn't move out of sight to the left
-    if (tick < scrollLeftTicks) {
+    if (tick < getScrollLeftTicks()) {
       setScrollLeftInTicks(tick)
     }
   }, [
     getPreviousMeasureTick,
-    position,
-    scrollLeftTicks,
+    getPosition,
+    getScrollLeftTicks,
     setPosition,
     setScrollLeftInTicks,
   ])
 }
 
 export const useFastForwardOneBar = () => {
-  const { transform, scrollLeft, canvasWidth, setScrollLeftInPixels } =
-    usePianoRollTickScroll()
+  const {
+    getTransform,
+    getScrollLeft,
+    getCanvasWidth,
+    setScrollLeftInPixels,
+  } = usePianoRollTickScroll()
   const { measures, timebase } = useSong()
-  const { position, setPosition } = usePlayer()
+  const { getPosition, setPosition } = usePlayer()
 
   const getNextMeasureTick = useCallback(
     (position: number) =>
@@ -56,21 +60,22 @@ export const useFastForwardOneBar = () => {
   )
 
   return useCallback(() => {
-    const tick = getNextMeasureTick(position)
+    const tick = getNextMeasureTick(getPosition())
     setPosition(tick)
 
     // make sure player doesn't move out of sight to the right
-    const x = transform.getX(tick)
-    const screenX = x - scrollLeft
+    const x = getTransform().getX(tick)
+    const canvasWidth = getCanvasWidth()
+    const screenX = x - getScrollLeft()
     if (screenX > canvasWidth * 0.7) {
       setScrollLeftInPixels(x - canvasWidth * 0.7)
     }
   }, [
     getNextMeasureTick,
-    position,
-    transform,
-    scrollLeft,
-    canvasWidth,
+    getPosition,
+    getTransform,
+    getScrollLeft,
+    getCanvasWidth,
     setPosition,
     setScrollLeftInPixels,
   ])

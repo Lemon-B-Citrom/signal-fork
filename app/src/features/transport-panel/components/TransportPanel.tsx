@@ -9,7 +9,10 @@ import Stop from "mdi-react/StopIcon"
 import type { FC } from "react"
 import { Localized } from "../../../localize/useLocalization"
 import { useSoundFont } from "../../soundfont/hooks/useSoundFont"
-import { useTransportPanel } from "../hooks/useTransportPanel"
+import {
+  useCurrentMBTTime,
+  useTransportPanel,
+} from "../hooks/useTransportPanel"
 import { CircleButton } from "./CircleButton"
 import { PlayButton } from "./PlayButton"
 import { TempoForm } from "./TempoForm"
@@ -52,7 +55,7 @@ const TimestampText = styled.div`
 `
 
 const Timestamp: FC = () => {
-  const { currentMBTTime } = useTransportPanel()
+  const currentMBTTime = useCurrentMBTTime()
   return <TimestampText>{currentMBTTime}</TimestampText>
 }
 

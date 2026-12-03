@@ -11,11 +11,20 @@ import type { Rect } from "@signal-app/geometry"
 import isEqual from "lodash/isEqual"
 
 export class HorizontalGridBuffer implements Buffer<Rect, "position"> {
+  private lastData: Rect | null = null
+  private positionBuffer = new Float32Array(12)
+
   constructor(readonly vertexArray: VertexArray<"position">) {}
 
   update(rect: Rect) {
+    if (this.lastData === rect) {
+      return
+    }
+    this.lastData = rect
+
     const positions = rectToTriangles(rect)
-    this.vertexArray.updateBuffer("position", new Float32Array(positions))
+    this.positionBuffer.set(positions)
+    this.vertexArray.updateBuffer("position", this.positionBuffer)
   }
 
   get vertexCount() {

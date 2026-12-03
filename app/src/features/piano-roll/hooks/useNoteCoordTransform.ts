@@ -19,22 +19,26 @@ export function useNoteCoordTransform() {
       const { setScrollTopInPixels } = useKeyScroll()
       return useCallback(
         (dx: number, dy: number) => {
-          setScrollLeftInPixels((prev) => prev - dx)
-          setScrollTopInPixels((prev) => prev - dy)
+          if (dx !== 0) {
+            setScrollLeftInPixels((prev) => prev - dx)
+          }
+          if (dy !== 0) {
+            setScrollTopInPixels((prev) => prev - dy)
+          }
         },
         [setScrollLeftInPixels, setScrollTopInPixels],
       )
     },
     // convert mouse position to the local coordinate on the canvas
     get getLocal() {
-      const { scrollLeft } = usePianoRollTickScroll()
-      const { scrollTop } = useKeyScroll()
+      const { getScrollLeft } = usePianoRollTickScroll()
+      const { getScrollTop } = useKeyScroll()
       return useCallback(
         (e: { offsetX: number; offsetY: number }): Point => ({
-          x: e.offsetX + scrollLeft,
-          y: e.offsetY + scrollTop,
+          x: e.offsetX + getScrollLeft(),
+          y: e.offsetY + getScrollTop(),
         }),
-        [scrollLeft, scrollTop],
+        [getScrollLeft, getScrollTop],
       )
     },
   }

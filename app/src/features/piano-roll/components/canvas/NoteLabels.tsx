@@ -2,7 +2,7 @@ import { useTheme } from "@emotion/react"
 import { GLNode, useRenderer, useTransform } from "@ryohey/webgl-react"
 import type { Rect } from "@signal-app/geometry"
 import Color from "color"
-import { type FC, useEffect, useMemo, useState } from "react"
+import { type FC, memo, useEffect, useMemo, useState } from "react"
 import fontAtlas from "../../../../assets/font-atlas.png"
 import { colorToVec4 } from "../../../../gl/color"
 import { type INoteLabelData, NoteLabelShader } from "./shaders/NoteLabelShader"
@@ -12,7 +12,7 @@ export interface NoteLabelProps {
   zIndex?: number
 }
 
-export const NoteLabels: FC<NoteLabelProps> = ({ rects, zIndex = 0 }) => {
+export const NoteLabels: FC<NoteLabelProps> = memo(({ rects, zIndex = 0 }) => {
   const renderer = useRenderer()
   const [texture, setTexture] = useState<WebGLTexture | null>(null)
   const projectionMatrix = useTransform()
@@ -50,6 +50,16 @@ export const NoteLabels: FC<NoteLabelProps> = ({ rects, zIndex = 0 }) => {
     [theme.textColor, theme.backgroundColor, theme.isLightContent],
   )
 
+  const uniforms = useMemo(
+    () => ({
+      u_font: texture,
+      projectionMatrix,
+      color,
+      selectedColor,
+    }),
+    [texture, projectionMatrix, color, selectedColor],
+  )
+
   if (!texture) {
     return null
   }
@@ -59,15 +69,10 @@ export const NoteLabels: FC<NoteLabelProps> = ({ rects, zIndex = 0 }) => {
       shader={NoteLabelShader}
       buffer={rects}
       zIndex={zIndex}
-      uniforms={{
-        u_font: texture,
-        projectionMatrix,
-        color,
-        selectedColor,
-      }}
+      uniforms={uniforms}
     />
   )
-}
+})
 
 async function createTexture(gl: WebGL2RenderingContext, src: string) {
   const image = new Image()
