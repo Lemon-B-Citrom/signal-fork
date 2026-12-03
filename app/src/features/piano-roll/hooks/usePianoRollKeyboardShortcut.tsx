@@ -5,6 +5,7 @@ import { useTrackMute } from "../../../hooks/useTrackMute"
 import { useSelectAllNotes } from "./selection"
 import { useNoteCoordTransform } from "./useNoteCoordTransform"
 import { usePianoRoll } from "./usePianoRoll"
+import { useSetPianoRollVelocityDialogOpen } from "./usePianoRollVelocityDialog"
 import { useToggleGhost } from "./useToggleGhost"
 
 const SCROLL_DELTA = 24
@@ -47,7 +48,7 @@ const usePreviousTrack = () => {
 }
 
 export const usePianoRollKeyboardShortcut = () => {
-  const { setMouseMode } = usePianoRoll()
+  const { getSelectedNoteIds, setMouseMode } = usePianoRoll()
   const { scrollBy } = useNoteCoordTransform()
   const selectAllNotes = useSelectAllNotes()
   const nextTrack = useNextTrack()
@@ -55,6 +56,7 @@ export const usePianoRollKeyboardShortcut = () => {
   const toggleSolo = useToggleSolo()
   const toggleMute = useToggleMute()
   const toggleGhost = useToggleGhost()
+  const setOpenVelocityDialog = useSetPianoRollVelocityDialogOpen()
 
   const actions = useMemo(
     () => [
@@ -101,6 +103,16 @@ export const usePianoRollKeyboardShortcut = () => {
       { code: "KeyM", run: toggleMute },
       // Toggle ghost (,)
       { code: "Comma", run: toggleGhost },
+      // Open velocity dialog (V)
+      {
+        code: "KeyV",
+        run: () => {
+          if (getSelectedNoteIds().length === 0) {
+            return
+          }
+          setOpenVelocityDialog(true)
+        },
+      },
     ],
     [
       scrollBy,
@@ -111,6 +123,8 @@ export const usePianoRollKeyboardShortcut = () => {
       toggleSolo,
       toggleMute,
       toggleGhost,
+      getSelectedNoteIds,
+      setOpenVelocityDialog,
     ],
   )
 

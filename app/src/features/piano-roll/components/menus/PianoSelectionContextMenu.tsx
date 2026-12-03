@@ -17,12 +17,12 @@ import {
   useTransposeSelection,
 } from "../../hooks/selection"
 import { usePianoRoll } from "../../hooks/usePianoRoll"
-import { usePianoRollVelocityDialog } from "../../hooks/usePianoRollVelocityDialog"
+import { useSetPianoRollVelocityDialogOpen } from "../../hooks/usePianoRollVelocityDialog"
 
 export const PianoSelectionContextMenu: FC<ContextMenuProps> = React.memo(
   (props) => {
     const { selectedNoteIds, setOpenTransposeDialog } = usePianoRoll()
-    const { setOpen: setOpenVelocityDialog } = usePianoRollVelocityDialog()
+    const setOpenVelocityDialog = useSetPianoRollVelocityDialogOpen()
     const isNoteSelected = selectedNoteIds.length > 0
 
     const copySelection = useCopySelection()

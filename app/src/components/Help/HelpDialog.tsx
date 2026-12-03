@@ -109,6 +109,7 @@ export const HelpDialog: FC = () => {
           text={<Localized name="solo-mute-ghost" />}
         />
         <HotKey hotKeys={[["T"]]} text={<Localized name="transpose" />} />
+        <HotKey hotKeys={[["V"]]} text={<Localized name="velocity" />} />
         <HotKey hotKeys={[["1"]]} text={<Localized name="pencil-tool" />} />
         <HotKey hotKeys={[["2"]]} text={<Localized name="selection-tool" />} />
         <HotKey

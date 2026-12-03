@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from "react"
+import { isFocusable } from "../../../helpers/isFocusable"
 import { isRunningInElectron } from "../../../helpers/platform"
 import { useGlobalClipboardEvents } from "../../../hooks/useGlobalClipboardEvents"
 import { useRouter } from "../../../hooks/useRouter"
@@ -14,10 +15,10 @@ import {
   useTransposeSelection,
 } from "./selection"
 import { usePianoRoll } from "./usePianoRoll"
-import { usePianoRollVelocityDialog } from "./usePianoRollVelocityDialog"
+import { useSetPianoRollVelocityDialogOpen } from "./usePianoRollVelocityDialog"
 
 export function usePianoRollGlobalKeyboardShortcuts() {
-  const { selectedNoteIds } = usePianoRoll()
+  const { selectedNoteIds, setOpenTransposeDialog } = usePianoRoll()
   const { path } = useRouter()
   const copySelection = useCopySelection()
   const deleteSelection = useDeleteSelection()
@@ -55,10 +56,13 @@ export function usePianoRollGlobalKeyboardShortcuts() {
     onPaste,
   })
 
-  useElectronShortcuts()
+  useElectronShortcuts(selectedNoteIds, setOpenTransposeDialog)
 }
 
-function useElectronShortcuts() {
+function useElectronShortcuts(
+  selectedNoteIds: readonly number[],
+  setOpenTransposeDialog: (open: boolean) => void,
+) {
   const deleteSelection = useDeleteSelection()
   const duplicateSelection = useDuplicateSelection()
   const selectAllNotes = useSelectAllNotes()
@@ -66,8 +70,7 @@ function useElectronShortcuts() {
   const selectPreviousNote = useSelectPreviousNote()
   const quantizeSelectedNotes = useQuantizeSelectedNotes()
   const transposeSelection = useTransposeSelection()
-  const { setOpenTransposeDialog } = usePianoRoll()
-  const { setOpen: setOpenVelocityDialog } = usePianoRollVelocityDialog()
+  const setOpenVelocityDialog = useSetPianoRollVelocityDialogOpen()
 
   useEffect(() => {
     if (isRunningInElectron()) {
@@ -138,8 +141,19 @@ function useElectronShortcuts() {
 
   useEffect(() => {
     if (isRunningInElectron()) {
-      return window.electronAPI.onVelocity(() => setOpenVelocityDialog(true))
+      return window.electronAPI.onVelocity(() => {
+        // Match the web shortcut: do not open while an input or other
+        // focusable control is being edited.
+        const activeElement = document.activeElement
+        if (
+          (activeElement && isFocusable(activeElement)) ||
+          selectedNoteIds.length === 0
+        ) {
+          return
+        }
+        setOpenVelocityDialog(true)
+      })
     }
     return undefined
-  }, [setOpenVelocityDialog])
+  }, [selectedNoteIds, setOpenVelocityDialog])
 }

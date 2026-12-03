@@ -12,6 +12,9 @@ const useBatchUpdateSelectedNotesVelocity = () => {
 
   return useCallback(
     (operation: BatchUpdateOperation) => {
+      if (selectedNoteIds.length === 0) {
+        return
+      }
       pushHistory()
       pianoRollEditor.batchUpdateNotesVelocity(selectedNoteIds, operation)
     },
@@ -27,6 +30,11 @@ export function usePianoRollVelocityDialog() {
     },
     updateVelocity: useBatchUpdateSelectedNotesVelocity(),
   }
+}
+
+/** Setter-only variant for callers that do not need the dialog's note data. */
+export function useSetPianoRollVelocityDialogOpen() {
+  return useSetAtom(openVelocityDialogAtom)
 }
 
 // atoms

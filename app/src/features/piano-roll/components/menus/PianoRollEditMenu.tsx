@@ -15,11 +15,11 @@ import {
   useTransposeSelection,
 } from "../../hooks/selection"
 import { usePianoRoll } from "../../hooks/usePianoRoll"
-import { usePianoRollVelocityDialog } from "../../hooks/usePianoRollVelocityDialog"
+import { useSetPianoRollVelocityDialogOpen } from "../../hooks/usePianoRollVelocityDialog"
 
 export const PianoRollEditMenu: FC = () => {
   const { selectedNoteIds, setOpenTransposeDialog } = usePianoRoll()
-  const { setOpen: setOpenVelocityDialog } = usePianoRollVelocityDialog()
+  const setOpenVelocityDialog = useSetPianoRollVelocityDialogOpen()
   const copySelection = useCopySelection()
   const pasteSelection = usePasteSelection()
   const deleteSelection = useDeleteSelection()
@@ -165,6 +165,7 @@ export const PianoRollEditMenu: FC = () => {
 
       <MenuItem onClick={onClickVelocity} disabled={!anySelectedNotes}>
         <Localized name="velocity" />
+        <HotKey>V</HotKey>
       </MenuItem>
     </EditMenuPortal>
   )

@@ -148,7 +148,7 @@ export const menuTemplate = ({
       { label: "Transpose", accelerator: "T", click: onClickTranspose },
       { type: "separator" },
       { label: "Quantize", accelerator: "Q", click: onClickQuantize },
-      { label: "Velocity", click: onClickVelocity },
+      { label: "Velocity", accelerator: "V", click: onClickVelocity },
     ],
   },
   // { role: 'viewMenu' }
