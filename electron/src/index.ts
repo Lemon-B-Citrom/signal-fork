@@ -2,13 +2,24 @@ import { app, BrowserWindow, Menu, shell } from "electron"
 import log from "electron-log"
 import windowStateKeeper from "electron-window-state"
 import path from "path"
-import { getArgument } from "./arguments"
+import { getArgument, getArgumentFromArgv } from "./arguments"
 import { defaultMenuTemplate } from "./defaultMenu"
 import { Ipc } from "./ipc"
 import { registerIpcMain } from "./ipcMain"
 import { menuTemplate } from "./menu"
 
 const isMas = process.mas === true
+
+// Signal Desktop uses %APPDATA%\Signal on Windows, which is the same directory
+// as %APPDATA%\signal on a case-insensitive filesystem. Sharing that profile
+// breaks Chromium's quota database (and with it IndexedDB), so keep our own.
+app.setPath(
+  "userData",
+  path.join(
+    app.getPath("appData"),
+    app.isPackaged ? "signal-midi" : "signal-midi-dev",
+  ),
+)
 
 log.initialize()
 
@@ -29,12 +40,20 @@ process.on("unhandledRejection", (err) => {
 })
 
 let onOpenFile: (filePath: string) => void = () => {}
-let onDropFileOnAppIcon: (filePath: string) => void = () => {}
 let mainWindow: BrowserWindow
 let mainMenu: Electron.Menu
 
 // Path of the file to open specified at startup
 let openFilePath: string | null = null
+let rendererReady = false
+
+function requestOpenFile(filePath: string) {
+  if (rendererReady && mainWindow && !mainWindow.isDestroyed()) {
+    onOpenFile(filePath)
+  } else {
+    openFilePath = filePath
+  }
+}
 
 const ipc = new Ipc()
 
@@ -78,6 +97,7 @@ registerIpcMain({
     return mainWindow
   },
   onReady() {
+    rendererReady = true
     if (openFilePath !== null) {
       onOpenFile(openFilePath)
       openFilePath = null
@@ -87,12 +107,16 @@ registerIpcMain({
     updateMainMenu(isLoggedIn)
   },
   onMainWindowClose() {
-    mainWindow.destroy()
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.destroy()
+    }
   },
   onAuthCallback(credential) {
     log.info("electron:event:open-url", "ID Token is received")
-    mainWindow.focus()
-    ipc.send("onBrowserSignInCompleted", { credential })
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.focus()
+      ipc.send("onBrowserSignInCompleted", { credential })
+    }
   },
 })
 
@@ -126,9 +150,7 @@ const createWindow = (): void => {
     mainWindow.loadURL("http://localhost:3000/edit")
     mainWindow.webContents.openDevTools()
   } else {
-    mainWindow.loadFile(
-      path.join(__dirname, "..", "dist_renderer", "edit.html"),
-    )
+    mainWindow.loadFile(path.join(__dirname, "..", "dist_renderer", "edit.html"))
   }
 
   ipc.mainWindow = mainWindow
@@ -142,9 +164,9 @@ const createWindow = (): void => {
     return { action: "deny" }
   })
 
-  onDropFileOnAppIcon = (filePath) => {
-    ipc.send("onOpenFile", { filePath })
-  }
+  mainWindow.on("closed", () => {
+    rendererReady = false
+  })
 
   onOpenFile = (filePath) => {
     ipc.send("onOpenFile", { filePath })
@@ -153,10 +175,22 @@ const createWindow = (): void => {
   log.info("electron:event:createWindow", "Window created")
 }
 
+// Sharing a userData directory between two running instances breaks Chromium's
+// storage (including IndexedDB), so only one instance may run at a time.
+const additionalData = { filePath: getArgument() }
+type AdditionalData = typeof additionalData
+const gotTheLock = isMas || app.requestSingleInstanceLock(additionalData)
+
+if (!gotTheLock) {
+  log.info("electron:event:quit", "Another instance is running")
+  app.exit(0)
+}
+
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
-app.on("ready", () => {
+app.whenReady().then(() => {
+  if (!gotTheLock) return
   log.info("electron:event:ready")
   createWindow()
 })
@@ -173,6 +207,7 @@ app.on("window-all-closed", () => {
 
 app.on("activate", () => {
   log.info("electron:event:activate")
+  if (!gotTheLock) return
   // On OS X it's common to re-create a window in the app when the
   // dock icon is clicked and there are no other windows open.
   if (BrowserWindow.getAllWindows().length === 0) {
@@ -180,35 +215,37 @@ app.on("activate", () => {
   }
 })
 
-if (process.platform === "darwin" && !isMas) {
-  const additionalData = { filePath: getArgument() }
-  type AdditionalData = typeof additionalData
-  const gotTheLock = app.requestSingleInstanceLock(additionalData)
-
-  if (!gotTheLock) {
-    log.info("electron:event:quit", "Another instance is running")
-    app.quit()
-  } else {
-    log.info("electron:event:ready", "Registering second-instance event")
-    app.on(
-      "second-instance",
-      (_event, _argv, _workingDirectory, additionalData) => {
-        const { filePath } = additionalData as AdditionalData
-        if (filePath !== null) {
-          onDropFileOnAppIcon(filePath)
+if (gotTheLock) {
+  log.info("electron:event:ready", "Registering second-instance event")
+  app.on(
+    "second-instance",
+    (_event, argv, workingDirectory, data) => {
+      log.info("electron:event:second-instance")
+      const { filePath } = (data ?? {}) as Partial<AdditionalData>
+      const fileToOpen =
+        getArgumentFromArgv(argv, workingDirectory) ?? filePath ?? null
+      if (fileToOpen) {
+        requestOpenFile(fileToOpen)
+      }
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        if (mainWindow.isMinimized()) {
+          mainWindow.restore()
         }
-      },
-    )
-  }
+        mainWindow.focus()
+      } else if (app.isReady()) {
+        // macOS keeps the app alive without windows; open a new one.
+        createWindow()
+      }
+    },
+  )
 }
 
 app.on("open-file", (event, filePath) => {
   log.info("electron:event:open-file", filePath)
   event.preventDefault()
-  if (mainWindow) {
-    onOpenFile(filePath)
-  } else {
-    openFilePath = filePath
+  requestOpenFile(filePath)
+  if ((!mainWindow || mainWindow.isDestroyed()) && app.isReady()) {
+    createWindow()
   }
 })
 

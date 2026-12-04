@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/browser"
 import { createRoot } from "react-dom/client"
 import { App } from "./components/App/App"
+import { isRunningInElectron } from "./helpers/platform"
 
 Sentry.init({
   dsn: process.env["SENTRY_DSN"],
@@ -18,7 +19,11 @@ if (rootElement === null) {
 const root = createRoot(rootElement)
 root.render(<App />)
 
-if ("serviceWorker" in navigator && process.env["NODE_ENV"] === "production") {
+if (
+  "serviceWorker" in navigator &&
+  process.env["NODE_ENV"] === "production" &&
+  !isRunningInElectron()
+) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("/service-worker.js", { scope: "/edit" })
