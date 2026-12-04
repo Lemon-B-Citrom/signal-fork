@@ -27,6 +27,7 @@ export interface MenuTemplateProps {
   onClickTranspose: () => void
   onClickQuantize: () => void
   onClickVelocity: () => void
+  onClickTrimMidiEvents: () => void
   onClickSetting: () => void
   onClickHelp: () => void
   onClickSupport: () => void
@@ -57,6 +58,7 @@ export const menuTemplate = ({
   onClickTranspose,
   onClickQuantize,
   onClickVelocity,
+  onClickTrimMidiEvents,
   onClickSetting,
   onClickHelp,
   onClickSupport,
@@ -149,6 +151,8 @@ export const menuTemplate = ({
       { type: "separator" },
       { label: "Quantize", accelerator: "Q", click: onClickQuantize },
       { label: "Velocity", accelerator: "V", click: onClickVelocity },
+      { type: "separator" },
+      { label: "Trim MIDI Events", click: onClickTrimMidiEvents },
     ],
   },
   // { role: 'viewMenu' }

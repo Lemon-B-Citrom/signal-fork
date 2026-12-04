@@ -25,6 +25,7 @@ export type IpcEvent =
   | { name: "onTranspose" }
   | { name: "onQuantize" }
   | { name: "onVelocity" }
+  | { name: "onTrimMidiEvents" }
   | { name: "onOpenSetting" }
   | { name: "onOpenHelp" }
   | { name: "onOpenFile"; params: { filePath: string } }

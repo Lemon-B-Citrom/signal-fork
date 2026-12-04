@@ -28,7 +28,9 @@ export const ActionDialog = <T extends KeyType>(props: DialogProps<T>) => {
       <DialogTitle>{props.title}</DialogTitle>
       {props.message && (
         <DialogContent>
-          <DialogDescription>{props.message}</DialogDescription>
+          <DialogDescription style={{ whiteSpace: "pre-line" }}>
+            {props.message}
+          </DialogDescription>
         </DialogContent>
       )}
       <DialogActions>

@@ -50,6 +50,7 @@ const api: ElectronAPI = {
   onTranspose: register("onTranspose"),
   onQuantize: register("onQuantize"),
   onVelocity: register("onVelocity"),
+  onTrimMidiEvents: register("onTrimMidiEvents"),
   onOpenSetting: register("onOpenSetting"),
   onOpenHelp: register("onOpenHelp"),
   onBrowserSignInCompleted: register("onBrowserSignInCompleted"),

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { TrackEvent } from "./TrackEvent"
 import {
   getControllerEventWithType,
+  getLastNoteEnd,
   getProgramChangeEvent,
   getStatusEvents,
   getTempoEvent,
@@ -143,5 +144,53 @@ describe("event selectors", () => {
 
     const status = getStatusEvents(50)(events)
     expect(status.map((e) => e.id)).toStrictEqual([2, 3, 5, 6])
+  })
+
+  it("getLastNoteEnd returns the maximum note end, not the highest tick", () => {
+    const events: TrackEvent[] = [
+      {
+        id: 1,
+        tick: 100,
+        type: "channel",
+        subtype: "note",
+        duration: 1000,
+        velocity: 100,
+        noteNumber: 60,
+      },
+      {
+        id: 2,
+        tick: 500,
+        type: "channel",
+        subtype: "note",
+        duration: 10,
+        velocity: 100,
+        noteNumber: 64,
+      },
+      {
+        id: 3,
+        tick: 1200,
+        type: "channel",
+        subtype: "controller",
+        controllerType: 7,
+        value: 100,
+      },
+    ]
+
+    expect(getLastNoteEnd(events)).toBe(1100)
+  })
+
+  it("getLastNoteEnd returns 0 for a zero-length note and null without notes", () => {
+    const zeroLengthNote: TrackEvent = {
+      id: 1,
+      tick: 0,
+      type: "channel",
+      subtype: "note",
+      duration: 0,
+      velocity: 100,
+      noteNumber: 60,
+    }
+
+    expect(getLastNoteEnd([zeroLengthNote])).toBe(0)
+    expect(getLastNoteEnd([])).toBeNull()
   })
 })

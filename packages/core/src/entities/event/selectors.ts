@@ -211,6 +211,20 @@ export const getMaxTick = (events: readonly TrackEvent[]) => {
   return maxTick
 }
 
+export const getLastNoteEnd = (
+  events: readonly TrackEvent[],
+): number | null => {
+  let lastNoteEnd: number | null = null
+  for (const event of events) {
+    if (isNoteEvent(event)) {
+      const noteEnd = event.tick + event.duration
+      lastNoteEnd =
+        lastNoteEnd === null ? noteEnd : Math.max(lastNoteEnd, noteEnd)
+    }
+  }
+  return lastNoteEnd
+}
+
 export const getRedundantEvents =
   <T extends TrackEvent>(
     event: Omit<T, "id"> & { subtype?: string; controllerType?: number },

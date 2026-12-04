@@ -84,6 +84,7 @@ function updateMainMenu(isLoggedIn: boolean) {
       onClickTranspose: () => ipc.send("onTranspose"),
       onClickQuantize: () => ipc.send("onQuantize"),
       onClickVelocity: () => ipc.send("onVelocity"),
+      onClickTrimMidiEvents: () => ipc.send("onTrimMidiEvents"),
       onClickSetting: () => ipc.send("onOpenSetting"),
       onClickHelp: () => ipc.send("onOpenHelp"),
       onClickSupport: () => openSupportPage(),

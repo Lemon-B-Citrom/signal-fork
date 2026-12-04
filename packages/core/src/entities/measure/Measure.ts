@@ -115,7 +115,7 @@ export namespace Measure {
   }
 
   const getMBT = (
-    measures: Measure[],
+    measures: readonly Measure[],
     tick: number,
     ticksPerBeat: number,
   ): Beat => {
@@ -126,6 +126,18 @@ export namespace Measure {
     )
   }
 
+  const getTicksPerMeasure = (measure: Measure, timebase: number) =>
+    ((timebase * 4) / measure.denominator) * measure.numerator
+
+  // The returned measure number is 1-based, matching defaultMBTFormatter.
+  export function getMeasureNumber(
+    measures: readonly Measure[],
+    tick: number,
+    timebase: number,
+  ): number {
+    return getMBT(measures, tick, timebase).measure + 1
+  }
+
   export function getMeasureStart(
     measures: readonly Measure[],
     tick: number,
@@ -134,7 +146,7 @@ export namespace Measure {
     const e = getLastSorted(measures, tick) ?? defaultValue
 
     // calculate the nearest measure beginning
-    const ticksPerMeasure = ((timebase * 4) / e.denominator) * e.numerator
+    const ticksPerMeasure = getTicksPerMeasure(e, timebase)
     const numberOfMeasures = Math.floor((tick - e.tick) / ticksPerMeasure)
     const beginMeasureTick = e.tick + ticksPerMeasure * numberOfMeasures
 

@@ -33,6 +33,7 @@ export interface ElectronCallbackProps {
   onTranspose: () => void
   onQuantize: () => void
   onVelocity: () => void
+  onTrimMidiEvents: () => void
   onOpenSetting: () => void
   onOpenHelp: () => void
   onBrowserSignInCompleted: (param: { credential: FirebaseCredential }) => void
@@ -63,6 +64,7 @@ export const ElectronCallback: FC<ElectronCallbackProps> = ({
   onTranspose,
   onQuantize,
   onVelocity,
+  onTrimMidiEvents,
   onOpenSetting,
   onOpenHelp,
   onBrowserSignInCompleted,
@@ -108,6 +110,10 @@ export const ElectronCallback: FC<ElectronCallbackProps> = ({
   useEffect(() => window.electronAPI.onTranspose(onTranspose), [onTranspose])
   useEffect(() => window.electronAPI.onQuantize(onQuantize), [onQuantize])
   useEffect(() => window.electronAPI.onVelocity(onVelocity), [onVelocity])
+  useEffect(
+    () => window.electronAPI.onTrimMidiEvents(onTrimMidiEvents),
+    [onTrimMidiEvents],
+  )
   useEffect(
     () => window.electronAPI.onOpenSetting(onOpenSetting),
     [onOpenSetting],

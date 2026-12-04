@@ -37,6 +37,7 @@ export default {
     "midi-routing-channel-description":
       "Routes input to tracks by MIDI channel for simultaneous multi-track recording",
     cancel: "Cancel",
+    confirm: "Confirm",
     insert: "Insert",
     ok: "OK",
     reset: "Reset",
@@ -334,6 +335,11 @@ export default {
     "SFX Drum Kit": "SFX Drum Kit",
     /* */
     velocity: "Velocity",
+    "trim-midi-events": "Trim MIDI Events",
+    "trim-midi-events-no-events":
+      "There are no out-of-bounds events to trim",
+    "trim-midi-events-starting-measure": "Starting measure:",
+    "trim-midi-events-event-count": "Number of events:",
     "pitch-bend": "Pitch Bend",
     volume: "Volume",
     panpot: "Panpot",
@@ -412,6 +418,7 @@ export default {
     "midi-routing-channel-description":
       "Achemine les entrées vers les pistes par canal MIDI pour l'enregistrement simultané",
     cancel: "Annuler",
+    confirm: "Confirmer",
     insert: "Insérer",
     ok: "OK",
     reset: "Réinitialiser",
@@ -711,6 +718,11 @@ export default {
     "SFX Drum Kit": "SFX Drum Kit",
     /* */
     velocity: "Velocité",
+    "trim-midi-events": "Rogner les événements MIDI",
+    "trim-midi-events-no-events":
+      "Il n'y a aucun événement hors limites à rogner",
+    "trim-midi-events-starting-measure": "Mesure de départ :",
+    "trim-midi-events-event-count": "Nombre d'événements :",
     "pitch-bend": "Modulateur de Hauteur",
     volume: "Volume",
     panpot: "Panpot",
@@ -789,6 +801,7 @@ export default {
     "midi-routing-channel-description":
       "MIDIチャンネルに対応するトラックに送り、複数トラックを同時に録音できます",
     cancel: "キャンセル",
+    confirm: "確認",
     insert: "挿入",
     ok: "OK",
     reset: "リセット",
@@ -1082,6 +1095,11 @@ export default {
     "SFX Drum Kit": "SFX Drum Kit",
     /* */
     velocity: "ベロシティ",
+    "trim-midi-events": "MIDIイベントをトリム",
+    "trim-midi-events-no-events":
+      "トリムする範囲外のイベントはありません",
+    "trim-midi-events-starting-measure": "開始小節：",
+    "trim-midi-events-event-count": "イベント数：",
     "pitch-bend": "ピッチベンド",
     volume: "ボリューム",
     panpot: "パン",
@@ -1160,6 +1178,7 @@ export default {
     "midi-routing-channel-description":
       "按MIDI通道将输入路由到对应轨道，可同时录制多个轨道",
     cancel: "取消",
+    confirm: "确认",
     insert: "插入",
     ok: "确定",
     reset: "Reset",
@@ -1454,6 +1473,10 @@ export default {
     "SFX Drum Kit": "SFX Drum Kit",
     /* */
     velocity: "力度控制",
+    "trim-midi-events": "修剪 MIDI 事件",
+    "trim-midi-events-no-events": "没有需要修剪的越界事件",
+    "trim-midi-events-starting-measure": "起始小节：",
+    "trim-midi-events-event-count": "事件数量：",
     "pitch-bend": "弯音控制",
     volume: "音量控制",
     panpot: "声像控制",
@@ -1532,6 +1555,7 @@ export default {
     "midi-routing-channel-description":
       "按MIDI通道將輸入路由到對應音軌，可同時錄製多個音軌",
     cancel: "取消",
+    confirm: "確認",
     insert: "插入",
     ok: "確定",
     reset: "重設",
@@ -1825,6 +1849,10 @@ export default {
     "SFX Drum Kit": "SFX Drum Kit",
     /* */
     velocity: "力度控制",
+    "trim-midi-events": "修剪 MIDI 事件",
+    "trim-midi-events-no-events": "沒有需要修剪的越界事件",
+    "trim-midi-events-starting-measure": "起始小節：",
+    "trim-midi-events-event-count": "事件數量：",
     "pitch-bend": "滑音控制",
     volume: "音量控制",
     panpot: "相位控制",
@@ -1903,6 +1931,7 @@ export default {
     "midi-routing-channel-description":
       "Smeruje vstupy na stopy podľa kanála MIDI pre súčasné nahrávanie viacerých stôp",
     cancel: "Zrušiť",
+    confirm: "Potvrdiť",
     insert: "Vložiť",
     ok: "OK",
     reset: "Resetovať",
@@ -2198,6 +2227,11 @@ export default {
     "SFX Drum Kit": "SFX bicí súprava",
     /* */
     velocity: "Rýchlosť",
+    "trim-midi-events": "Orezať MIDI udalosti",
+    "trim-midi-events-no-events":
+      "Neexistujú žiadne udalosti mimo hraníc na orezanie",
+    "trim-midi-events-starting-measure": "Počiatočný takt:",
+    "trim-midi-events-event-count": "Počet udalostí:",
     "pitch-bend": "Ohyb výšky tónu",
     volume: "Hlasitosť",
     panpot: "Panoráma",

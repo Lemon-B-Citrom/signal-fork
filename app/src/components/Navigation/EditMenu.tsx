@@ -1,5 +1,11 @@
-import { MenuHotKey as HotKey, Menu, MenuItem } from "@signal-app/ui"
+import {
+  MenuHotKey as HotKey,
+  Menu,
+  MenuDivider,
+  MenuItem,
+} from "@signal-app/ui"
 import React, { type FC, useCallback, useState } from "react"
+import { useTrimMidiEvents } from "../../actions"
 import { useHistory } from "../../hooks/useHistory"
 import { envString } from "../../localize/envString"
 import { Localized } from "../../localize/useLocalization"
@@ -11,6 +17,7 @@ export interface EditMenuProps {
 
 const _EditMenu: FC<EditMenuProps> = ({ trigger }) => {
   const { hasUndo, undo, hasRedo, redo } = useHistory()
+  const trimMidiEvents = useTrimMidiEvents()
   const editMenuChildren = useEditMenuChildren()
   const [isOpen, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
@@ -24,6 +31,11 @@ const _EditMenu: FC<EditMenuProps> = ({ trigger }) => {
     close()
     redo()
   }, [close, redo])
+
+  const onClickTrimMidiEvents = useCallback(() => {
+    close()
+    trimMidiEvents()
+  }, [close, trimMidiEvents])
 
   return (
     <Menu open={isOpen} onOpenChange={setOpen} trigger={trigger}>
@@ -40,6 +52,11 @@ const _EditMenu: FC<EditMenuProps> = ({ trigger }) => {
       {editMenuChildren.map((entry) => (
         <React.Fragment key={entry.id}>{entry.children}</React.Fragment>
       ))}
+
+      <MenuDivider />
+      <MenuItem onClick={onClickTrimMidiEvents}>
+        <Localized name="trim-midi-events" />
+      </MenuItem>
     </Menu>
   )
 }

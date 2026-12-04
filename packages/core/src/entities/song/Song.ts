@@ -6,6 +6,8 @@ import {
   switchSubscription,
 } from "@signal-app/observable"
 import type { PlayerEvent } from "@signal-app/player"
+import { upperBoundTick } from "../../helpers/array"
+import { getLastNoteEnd } from "../event"
 import { Measure } from "../measure/Measure"
 import { Track, type TrackId } from "../track"
 import { emptyTrack } from "../track/TrackFactory"
@@ -290,6 +292,64 @@ export class Song {
   get endOfSong(): number {
     const eos = Math.max(...this.tracks.map((t) => t.endOfTrack))
     return (eos ?? 0) + END_MARGIN
+  }
+
+  // Tracks and start indices of events strictly after the global cutoff (the
+  // latest note end across all tracks).
+  private getTrailingEventRanges(): { track: Track; start: number }[] {
+    let lastNoteEnd: number | null = null
+    for (const track of this.tracks) {
+      const trackLastNoteEnd = getLastNoteEnd(track.events)
+      if (trackLastNoteEnd !== null) {
+        lastNoteEnd =
+          lastNoteEnd === null
+            ? trackLastNoteEnd
+            : Math.max(lastNoteEnd, trackLastNoteEnd)
+      }
+    }
+    if (lastNoteEnd === null) {
+      return []
+    }
+    const ranges: { track: Track; start: number }[] = []
+    for (const track of this.tracks) {
+      const start = upperBoundTick(track.events, lastNoteEnd)
+      if (start < track.events.length) {
+        ranges.push({ track, start })
+      }
+    }
+    return ranges
+  }
+
+  /**
+   * `firstTrimmedTick` is the tick of the first event that will be removed,
+   * the basis for the "Starting measure" label.
+   */
+  get trimPreview(): {
+    firstTrimmedTick: number
+    removedEventCount: number
+  } | null {
+    const ranges = this.getTrailingEventRanges()
+    if (ranges.length === 0) {
+      return null
+    }
+    let firstTrimmedTick = Number.POSITIVE_INFINITY
+    let removedEventCount = 0
+    for (const { track, start } of ranges) {
+      firstTrimmedTick = Math.min(firstTrimmedTick, track.events[start].tick)
+      removedEventCount += track.events.length - start
+    }
+    return { firstTrimmedTick, removedEventCount }
+  }
+
+  trimEventsAfterLastNote(): void {
+    const ranges = this.getTrailingEventRanges()
+    if (ranges.length === 0) {
+      return
+    }
+    for (const { track, start } of ranges) {
+      track.removeEvents(track.events.slice(start).map((event) => event.id))
+    }
+    this.updateEndOfSong()
   }
 
   get onEndOfSongChanged(): Observable {

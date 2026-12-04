@@ -1,9 +1,11 @@
 import {
   emptySong,
+  Measure,
   type Song,
   type TrackId,
   UNASSIGNED_TRACK_ID,
 } from "@signal-app/core"
+import { useDialog } from "dialog-hooks"
 import { useCallback } from "react"
 import { useArrangeView } from "../features/arrange/hooks/useArrangeView"
 import {
@@ -15,7 +17,9 @@ import { useAutoSave } from "../hooks/useAutoSave"
 import { useHistory } from "../hooks/useHistory"
 import { usePlayer } from "../hooks/usePlayer"
 import { useSong } from "../hooks/useSong"
+import { useStores } from "../hooks/useStores"
 import { useTrackMute } from "../hooks/useTrackMute"
+import { useLocalization } from "../localize/useLocalization"
 import { downloadSongAsMidi } from "../midi/downloadSongAsMidi"
 import { songFromFile } from "./file"
 
@@ -173,4 +177,53 @@ export const useRemoveTrack = () => {
 export const useSelectTrack = () => {
   const { setSelectedTrackId } = usePianoRoll()
   return setSelectedTrackId
+}
+
+export const useTrimMidiEvents = () => {
+  const { getSong } = useSong()
+  const { pushHistory } = useHistory()
+  const { midiRecorder } = useStores()
+  const dialog = useDialog()
+  const localized = useLocalization()
+
+  return useCallback(async () => {
+    // Recording notes are provisional and would move the cutoff to the
+    // playhead.
+    if (midiRecorder.isRecording) {
+      return
+    }
+    const song = getSong()
+    const info = song.trimPreview
+    if (info === null) {
+      await dialog.show({
+        title: localized["trim-midi-events"],
+        message: localized["trim-midi-events-no-events"],
+        actions: [{ title: localized.ok, key: "ok" }],
+      })
+      return
+    }
+    const result = await dialog.show({
+      title: localized["trim-midi-events"],
+      message: `${localized["trim-midi-events-starting-measure"]} ${Measure.getMeasureNumber(
+        song.measures,
+        info.firstTrimmedTick,
+        song.timebase,
+      )}\n${localized["trim-midi-events-event-count"]} ${info.removedEventCount}`,
+      actions: [
+        { title: localized.confirm, key: "confirm" },
+        { title: localized.cancel, key: "cancel" },
+      ],
+    })
+    if (result !== "confirm") {
+      return
+    }
+    // Re-read the song in case it changed while the dialog was open. A
+    // different object means the song was replaced, so there is nothing to trim.
+    const latestSong = getSong()
+    if (latestSong !== song || latestSong.trimPreview === null) {
+      return
+    }
+    pushHistory()
+    latestSong.trimEventsAfterLastNote()
+  }, [getSong, pushHistory, midiRecorder, dialog, localized])
 }

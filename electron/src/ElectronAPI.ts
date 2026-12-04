@@ -27,6 +27,7 @@ export type ElectronAPI = {
   onTranspose: (callback: () => void) => Unsubscribe
   onQuantize: (callback: () => void) => Unsubscribe
   onVelocity: (callback: () => void) => Unsubscribe
+  onTrimMidiEvents: (callback: () => void) => Unsubscribe
   onOpenSetting: (callback: () => void) => Unsubscribe
   onOpenHelp: (callback: () => void) => Unsubscribe
   onBrowserSignInCompleted: (

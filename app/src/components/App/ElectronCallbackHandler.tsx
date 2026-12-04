@@ -8,7 +8,7 @@ import {
 } from "firebase/auth"
 import type { FC } from "react"
 import type { FirebaseCredential } from "../../../../electron/src/FirebaseCredential"
-import { useSetSong } from "../../actions"
+import { useSetSong, useTrimMidiEvents } from "../../actions"
 import { songFromArrayBuffer } from "../../actions/file"
 import { useCloudFile } from "../../features/cloud-file/hooks/useCloudFile"
 import { useExport } from "../../features/export/hooks/useExport"
@@ -31,6 +31,7 @@ export const ElectronCallbackHandler: FC = () => {
   const toast = useToast()
   const { undo, redo } = useHistory()
   const setSong = useSetSong()
+  const trimMidiEvents = useTrimMidiEvents()
   const { exportSong } = useExport()
 
   const saveFileAs = async () => {
@@ -142,6 +143,7 @@ export const ElectronCallbackHandler: FC = () => {
       onTranspose={() => {}}
       onQuantize={() => {}}
       onVelocity={() => {}}
+      onTrimMidiEvents={trimMidiEvents}
       onOpenSetting={() => {
         setOpenSettingDialog(true)
       }}
